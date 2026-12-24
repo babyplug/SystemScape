@@ -10,9 +10,10 @@ const colors = {
   G: '#eb7970',
   H: '#bda2ff',
 };
-let current, result, seed, count;
+let current, result, seed, count, selected, saved, visible;
+const coordinate = (at) => (result.size === 100 ? String(at) : at.toString(16).padStart(8, '0'));
 const percent = (n) => (count ? (100 * n) / count : 0).toFixed(1) + '%';
-const angle = (at) => (at / 4294967296) * 2 * Math.PI;
+const angle = (at) => (at / result.size) * 2 * Math.PI;
 const xy = (a, r) => [Math.sin(a) * r, -Math.cos(a) * r];
 const dot = (a, r, size, fill) => {
   const [x, y] = xy(a, r);
@@ -20,7 +21,7 @@ const dot = (a, r, size, fill) => {
 };
 
 function draw() {
-  const { ring, keys, moved } = result;
+  const { ring, keys } = result;
   const parts = ['<circle r="101" stroke="#406066" stroke-dasharray="2 6" fill="#102b30"/>'];
   for (let i = 0; i < 72; i++) {
     const a = (Math.PI * i) / 36;
@@ -59,13 +60,9 @@ function draw() {
   for (const movedOnly of [false, true]) {
     keys.forEach((k, i) => {
       if ((k.from !== k.to) !== movedOnly) return;
+      const [x, y] = xy(angle(k.at), 111 + (i % 7) * 6.4);
       parts.push(
-        dot(
-          angle(k.at),
-          111 + (i % 7) * 6.4,
-          count > 350 ? 2 : 3.2,
-          movedOnly ? '#ffac54' : '#b1c7cb',
-        ),
+        `<circle class="key-dot" data-id="${k.id}" role="radio" aria-label="${k.id} ตำแหน่ง ${coordinate(k.at)} จาก ${k.from} ไป ${k.to}" cx="${x}" cy="${y}" r="${count > 350 ? 2 : 3.2}" fill="${movedOnly ? '#ffac54' : '#b1c7cb'}"/>`,
       );
     });
   }
@@ -73,11 +70,7 @@ function draw() {
     parts.join('') +
     labels.join('') +
     `
-    <g text-anchor="middle" fill="#c1d7d8">
-      <text y="-34" font-size="14">คีย์ที่ย้ายโหนด</text>
-      <text y="13" font-size="41" font-weight="700" fill="#fff">${percent(moved)}</text>
-      <text y="43" font-size="15">${moved} จาก ${count} คีย์</text>
-    </g>`;
+    <g id="overlay" aria-hidden="true" pointer-events="none"></g>`;
 }
 
 function table() {
@@ -85,27 +78,47 @@ function table() {
   const keys = result.keys.filter(
     (k) => filter === 'all' || (filter === 'moved') === (k.from !== k.to),
   );
+  visible = keys;
+  if (!keys.some((k) => k.id === selected)) selected = keys[0]?.id;
   $('total').textContent = '(' + keys.length + ')';
   $('keys').innerHTML =
     keys
       .map(
         (k) =>
-          `<tr><td>${k.id}</td><td>${k.at.toString(16).padStart(8, '0')}</td><td class="${k.from !== k.to ? 'changed' : ''}">${k.from} → ${k.to}</td><td>${k.modFrom} → ${k.modTo}</td></tr>`,
+          `<tr data-id="${k.id}"><td><button type="button" aria-describedby="summary">${k.id}</button></td><td>${coordinate(k.at)}</td><td class="${k.from !== k.to ? 'changed' : ''}">${k.from} → ${k.to}</td><td>${k.modFrom} → ${k.modTo}</td></tr>`,
       )
       .join('') || '<tr><td colspan="4">ไม่มีคีย์ในกลุ่มนี้</td></tr>';
   document.querySelector('.scroll').scrollTop = 0;
+  const allowed = new Set(keys.map((k) => k.id));
+  for (const el of $('ring').querySelectorAll('.key-dot')) {
+    el.setAttribute('aria-hidden', String(!allowed.has(el.dataset.id)));
+  }
+  selectKey(selected);
 }
 
 function transition(before, after, action) {
+  present(Ring.compare(before, after, seed, count), action);
+}
+
+function present(pair, action) {
+  result = pair;
+  const { before, after } = result;
   current = after;
-  result = Ring.compare(before, after, seed, count);
-  const { moved, stayed, modulo, distribution } = result;
+  count = result.keys.length;
   $('change').textContent = action;
+  $('hashLabel').textContent = saved ? 'ตำแหน่ง' : 'Hash (hex)';
+  $('example').setAttribute('aria-pressed', String(!!saved));
+  $('example').textContent = saved ? 'กลับไปชุดคีย์เดิม' : 'ลองวงแหวน 0–99';
+  for (const field of $('inputs').elements) field.disabled = !!saved;
+  $('inputs').hidden = !!saved;
+
+  const { moved, stayed, modulo, distribution } = result;
+
   $('order').textContent =
-    `Seed ${seed} · ลำดับโหนด ${before.nodes.join('')} → ${after.nodes.join('')}`;
+    `${saved ? '0–99' : 'Seed ' + seed} · ลำดับโหนด ${before.nodes.join('')} → ${after.nodes.join('')}`;
   $('moved').textContent = moved;
   $('stayed').textContent = stayed;
-  $('add').disabled = after.nodes.length === 8;
+  $('add').disabled = !!saved || after.nodes.length === 8;
   const bar = (n, color) =>
     `<div class="bar"><div style="width:${percent(n)};background:${color}"></div></div>`;
   $('nodes').innerHTML = [...distribution]
@@ -113,7 +126,7 @@ function transition(before, after, action) {
       ([node, d]) => `
     <div class="row"><span class="node"><i style="background:${colors[node]}"></i>${node}</span>
     ${bar(d.after, colors[node])}<span class="num">${d.before} → ${d.after}</span>
-    ${after.nodes.includes(node) ? `<button type="button" data-node="${node}" aria-label="ลบโหนด ${node}" ${after.nodes.length === 1 ? 'disabled' : ''}>×</button>` : '<small>ลบแล้ว</small>'}</div>`,
+    ${after.nodes.includes(node) ? `<button type="button" data-node="${node}" aria-label="ลบโหนด ${node}" ${saved || after.nodes.length === 1 ? 'disabled' : ''}>×</button>` : '<small>ลบแล้ว</small>'}</div>`,
     )
     .join('');
   $('metrics').innerHTML = [
@@ -138,6 +151,8 @@ function transition(before, after, action) {
 }
 
 function reset() {
+  saved = null;
+  selected = 'key-002';
   $('inputs').reset();
   $('filter').value = 'all';
   seed = 480;
@@ -151,6 +166,7 @@ function reset() {
 $('reset').onclick = reset;
 $('inputs').onsubmit = (e) => {
   e.preventDefault();
+  selected = null;
   seed = $('seed').valueAsNumber;
   count = $('count').valueAsNumber;
   transition(current, current, 'ชุดใหม่ · ' + current.nodes.length + ' โหนด');
@@ -180,4 +196,140 @@ $('nodes').onclick = (e) => {
   );
 };
 $('filter').onchange = table;
+
+$('example').onclick = () => {
+  if (saved) {
+    const original = saved;
+    saved = null;
+    selected = original.selected;
+    $('filter').value = original.filter;
+    present(original.pair, original.action);
+  } else {
+    saved = { pair: result, action: $('change').textContent, selected, filter: $('filter').value };
+    selected = 'key-25';
+    $('filter').value = 'all';
+    present(Ring.workedExample(), 'เพิ่ม D ที่ 40');
+  }
+};
+
+function describe(point) {
+  const label = point.node + ' ที่ ' + coordinate(point.at);
+  if (point.exact) return 'ตรงกับ ' + label + ' พอดี จึงใช้โหนดนี้ทันที';
+  if (point.wrap) return 'เลยโหนดสุดท้าย จึงวนกลับไป ' + label;
+  return 'ตามเข็มนาฬิกาเจอ ' + label + ' ก่อน';
+}
+
+// Concentric tracks let the old endpoint remain visible after node removal.
+function track(at, point, r, old) {
+  const a = angle(at),
+    b = angle(point.at);
+  const color = old ? '#f6c780' : '#75ffe2';
+  const dash = old ? 'stroke-dasharray="4 4"' : '';
+  const arc = point.exact
+    ? ''
+    : `<path d="M${xy(a, r)} A${r} ${r} 0 ${b - a + (point.wrap ? 2 * Math.PI : 0) > Math.PI ? 1 : 0} 1 ${xy(b, r)}" stroke="${color}" stroke-width="3" ${dash} fill="none"/>`;
+  return `<g data-owner="${point.node}" data-at="${point.at}">${arc}${dot(b, r, 6, '#102b30')}${dot(b, r, 4, color)}</g>`;
+}
+
+function selectKey(id) {
+  selected = id;
+  const key = visible.find((k) => k.id === id);
+  const scroll = document.querySelector('.scroll');
+  for (const row of $('keys').querySelectorAll('tr[data-id]')) {
+    const on = row.dataset.id === id;
+    const button = row.querySelector('button');
+    button.setAttribute('aria-pressed', String(on));
+    button.tabIndex = on ? 0 : -1;
+    row.classList.toggle('selected', on);
+    if (on) {
+      const bounds = row.getBoundingClientRect(),
+        box = scroll.getBoundingClientRect();
+      if (
+        bounds.top < box.top + scroll.querySelector('thead').offsetHeight ||
+        bounds.bottom > box.bottom
+      )
+        scroll.scrollTop += bounds.top - box.top - box.height / 2;
+    }
+  }
+  for (const el of $('ring').querySelectorAll('.key-dot')) {
+    const on = el.dataset.id === id;
+    el.setAttribute('aria-checked', String(on));
+    el.setAttribute('tabindex', on ? '0' : '-1');
+  }
+  $('jump').hidden = !key;
+  if (!key) {
+    $('overlay').innerHTML = '';
+    $('trace').textContent = $('summary').textContent = count
+      ? 'ไม่มีคีย์ตรงกับตัวกรอง'
+      : 'ไม่มีคีย์ในชุดนี้';
+    return;
+  }
+  const prev = Ring.route(result.old, key.at),
+    next = Ring.route(result.ring, key.at);
+  const a = angle(key.at),
+    r = 111 + (result.keys.indexOf(key) % 7) * 6.4;
+  const ownerText = prev.node + ' → ' + next.node;
+  const distance = (point) => (point.at - key.at + result.size) % result.size;
+  let reason;
+  if (prev.node === next.node) {
+    reason =
+      prev.at === next.at
+        ? `อยู่ที่เดิม เพราะ ${next.node} ยังเป็นโหนดแรกที่รับคีย์นี้`
+        : `อยู่ที่เดิม แม้ตำแหน่งเปลี่ยน แต่ทั้งสองจุดเป็นของ ${next.node}`;
+  } else if (distance(next) < distance(prev)) {
+    reason = `ย้ายจาก ${prev.node} ไป ${next.node} เพราะพบ ${next.node} ก่อนถึงตำแหน่งเดิมของ ${prev.node}`;
+  } else {
+    reason = `ย้ายจาก ${prev.node} ไป ${next.node} เพราะตำแหน่งเดิมของ ${prev.node} ถูกนำออกจากวงแหวน`;
+  }
+  $('overlay').innerHTML = `
+  <path d="M${xy(a, 99)} L${xy(a, 174)}" stroke="white" stroke-width="1.5"/>
+  ${track(key.at, prev, 104, true)}${track(key.at, next, 155, false)}
+  <circle cx="${xy(a, r)[0]}" cy="${xy(a, r)[1]}" r="7" stroke="white" stroke-width="2.5" fill="#102b30"/>
+  ${dot(a, r, 3, key.from === key.to ? '#b1c7cb' : '#ffac54')}
+  <g text-anchor="middle" fill="#c1d7d8">
+    <text y="-44" font-size="16">${key.id}</text>
+    <text y="-18" font-family="monospace" font-size="15">#${coordinate(key.at)}</text>
+    <text y="23" font-weight="700" font-size="32"><tspan fill="#f6c780">${prev.node}</tspan> → <tspan fill="#75ffe2">${next.node}</tspan></text>
+    <text y="52" font-size="15">${key.from === key.to ? 'อยู่ที่เดิม' : 'ย้ายโหนด'}</text>
+  </g>`;
+  $('trace').innerHTML = `<strong>${key.id} · ${coordinate(key.at)} · ${ownerText}</strong>
+ <div><b>ก่อน</b> ${describe(prev)}</div><div><b>หลัง</b> ${describe(next)}</div><div>${reason}</div>`;
+  $('summary').textContent = key.id + ' · ' + reason;
+}
+
+function focusSelected(area) {
+  const target = area === $('ring') ? '[aria-checked="true"]' : '[aria-pressed="true"]';
+  area.querySelector(target)?.focus({ preventScroll: true });
+}
+for (const area of [$('keys'), $('ring')]) {
+  area.onclick = (e) => {
+    const target = e.target.closest('[data-id]');
+    if (!target || target.getAttribute('aria-hidden') === 'true') return;
+    selectKey(target.dataset.id);
+    focusSelected(area);
+  };
+  area.onkeydown = (e) => {
+    if (!visible.length || !e.target.closest('[data-id]')) return;
+    const i = visible.findIndex((k) => k.id === selected);
+    const positions = {
+      ArrowLeft: i - 1,
+      ArrowUp: i - 1,
+      ArrowRight: i + 1,
+      ArrowDown: i + 1,
+      Home: 0,
+      End: visible.length - 1,
+      Enter: i,
+      ' ': i,
+    };
+    if (!Object.hasOwn(positions, e.key)) return;
+    e.preventDefault();
+    selectKey(visible[(positions[e.key] + visible.length) % visible.length].id);
+    focusSelected(area);
+  };
+}
+$('jump').onclick = (e) => {
+  e.preventDefault();
+  $('ring').scrollIntoView({ block: 'center' });
+  focusSelected($('ring'));
+};
 reset();
