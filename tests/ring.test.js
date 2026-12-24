@@ -143,3 +143,55 @@ test('trace resolves the actual replica before and after a node removal', () => 
   }
   assert.equal(JSON.stringify(pair.keys), prior);
 });
+
+test('changing virtual points keeps inputs fixed and conserves physical counts', () => {
+  const base = config('ABCD');
+  const inputs = (pair) => pair.keys.map(({ id, at }) => [id, at]);
+  const original = inputs(compare(base, base, 480, 120));
+  for (const copies of [1, 2, 4, 8, 16, 32]) {
+    const next = config('ABCD', copies);
+    const pair = compare(base, next, 480, 120);
+    assert.deepEqual(pair, compare(base, next, 480, 120));
+    assert.deepEqual(inputs(pair), original);
+    for (const side of ['before', 'after']) {
+      const counts = [...pair.distribution.values()].map((d) => d[side]);
+      assert.equal(
+        counts.reduce((a, b) => a + b),
+        120,
+      );
+      assert.equal(pair.load[side].ratio, Math.max(...counts) / 30);
+    }
+  }
+  const { load } = compare(config('ABCD', 2), config('ABCD', 4), 480, 120);
+  assert.equal(load.before.peak, 41);
+  assert.equal(load.after.peak, 58);
+});
+
+test('load includes idle machines and excludes removed machines; empty ratio is undefined mathematically', () => {
+  const one = config('A', 32),
+    many = config('ABC');
+  const { load } = compare(many, one, 7, 1);
+  assert.deepEqual(load.before, { peak: 1, mean: 1 / 3, ratio: 3 });
+  assert.deepEqual(load.after, { peak: 1, mean: 1, ratio: 1 });
+  const empty = compare(one, many, 0, 0);
+  for (const side of ['before', 'after'])
+    assert.deepEqual(empty.load[side], { peak: 0, mean: 0, ratio: null });
+});
+
+test('colliding physical node positions assign every key to the same tie winner in either order', () => {
+  for (const nodes of [
+    ['zhv6bt', '1m0ddpr'],
+    ['1m0ddpr', 'zhv6bt'],
+  ]) {
+    const topology = { nodes, copies: 1 };
+    const pair = compare(topology, topology, 42, 100);
+    assert.deepEqual(
+      pair.ring.map((p) => p.at),
+      [1634864427, 1634864427],
+    );
+    assert.equal(owner(pair.ring, 1634864427), '1m0ddpr');
+    assert.equal(pair.distribution.get('1m0ddpr').after, 100);
+    assert.equal(pair.distribution.get('zhv6bt').after, 0);
+    assert.equal(pair.load.after.ratio, 2);
+  }
+});

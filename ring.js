@@ -76,6 +76,13 @@ const Ring = (() => {
     return measure(before, after, old, ring, inputs, 100);
   }
 
+  // Count idle machines, but exclude machines absent from this side of the change.
+  function physicalLoad(nodes, distribution, side, total) {
+    const peak = nodes.reduce((max, node) => Math.max(max, distribution.get(node)[side]), 0);
+    const mean = total / nodes.length;
+    return { peak, mean, ratio: mean ? peak / mean : null };
+  }
+
   function measure(before, after, old, ring, inputs, size) {
     const distribution = new Map(
       [...before.nodes, ...after.nodes].sort().map((node) => [node, { before: 0, after: 0 }]),
@@ -102,6 +109,10 @@ const Ring = (() => {
       size,
       keys,
       distribution,
+      load: {
+        before: physicalLoad(before.nodes, distribution, 'before', keys.length),
+        after: physicalLoad(after.nodes, distribution, 'after', keys.length),
+      },
       moved,
       stayed: keys.length - moved,
       modulo,
