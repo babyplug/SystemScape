@@ -34,7 +34,7 @@ const Ring = (() => {
     );
   }
 
-  function owner(ring, position) {
+  function route(ring, position) {
     if (!ring.length) throw new Error('empty ring');
     let lo = 0,
       hi = ring.length;
@@ -43,22 +43,47 @@ const Ring = (() => {
       if (ring[mid].at < position) lo = mid + 1;
       else hi = mid;
     }
-    return ring[lo % ring.length].node;
+    const point = ring[lo % ring.length];
+    return {
+      node: point.node,
+      at: point.at,
+      exact: point.at === position,
+      wrap: lo === ring.length,
+    };
+  }
+
+  function owner(ring, position) {
+    return route(ring, position).node;
   }
 
   function compare(before, after, seed, count) {
     integer(count, 0, 10000);
     const old = points(before.nodes, before.copies, seed);
     const ring = points(after.nodes, after.copies, seed);
+    const inputs = Array.from({ length: count }, (_, i) => {
+      const id = 'key-' + String(i + 1).padStart(3, '0');
+      return { id, at: hash(JSON.stringify([seed, 'key', id])) };
+    });
+    return measure(before, after, old, ring, inputs, 2 ** 32);
+  }
+
+  function workedExample() {
+    const before = { nodes: [...'ABC'], copies: 1 },
+      after = { nodes: [...'ABCD'], copies: 1 };
+    const old = [20, 60, 90].map((at, i) => ({ node: before.nodes[i], at, i: 0 }));
+    const ring = [old[0], { node: 'D', at: 40, i: 0 }, ...old.slice(1)];
+    const inputs = [10, 25, 40, 55, 95].map((at) => ({ id: 'key-' + at, at }));
+    return measure(before, after, old, ring, inputs, 100);
+  }
+
+  function measure(before, after, old, ring, inputs, size) {
     const distribution = new Map(
       [...before.nodes, ...after.nodes].sort().map((node) => [node, { before: 0, after: 0 }]),
     );
     const keys = [];
     let moved = 0,
       modulo = 0;
-    for (let i = 1; i <= count; i++) {
-      const id = 'key-' + String(i).padStart(3, '0');
-      const at = hash(JSON.stringify([seed, 'key', id]));
+    for (const { id, at } of inputs) {
       const from = owner(old, at),
         to = owner(ring, at);
       const modFrom = before.nodes[at % before.nodes.length];
@@ -69,9 +94,20 @@ const Ring = (() => {
       if (modFrom !== modTo) modulo++;
       keys.push({ id, at, from, to, modFrom, modTo });
     }
-    return { ring, keys, distribution, moved, stayed: count - moved, modulo };
+    return {
+      before,
+      after,
+      old,
+      ring,
+      size,
+      keys,
+      distribution,
+      moved,
+      stayed: keys.length - moved,
+      modulo,
+    };
   }
 
-  return { hash, points, owner, compare };
+  return { hash, points, owner, compare, route, workedExample };
 })();
 if (typeof module !== 'undefined') module.exports = Ring;

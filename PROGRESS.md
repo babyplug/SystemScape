@@ -11,3 +11,15 @@ Open index.html directly. The Thai UI shows clockwise ownership, virtual positio
 - No build step or runtime dependencies. See README.md for commands.
 
 These are Chromium viewport checks, not physical devices or cross-browser tests. Marker overlap is possible at high density. Counts reflect equal-weight keys in a local model. No network transfers, live cluster or workload measurements.
+
+## S02 · Interactive key routing · 25 Dec 2026
+
+Parent [PR #1](https://github.com/babyplug/SystemScape/pull/1) at 6846948fdb0c17e154e67dc6fcb6708540c9ca00.
+
+Open index.html and choose a table row or ring point. Arrow keys, Home and End change the selection. The ring shows the coordinate, dashed previous path and solid current path. Thai explanations cover clockwise lookup, exact matches and wraparound. Selection uses the retained before/after pair. The fixed 0–99 example restores the previous comparison on exit. Modulo and seeded placement rules are unchanged.
+
+Node 24.24.0 passed node --check app.js and all 12 tests with node --experimental-test-coverage --test tests/ring.test.js. Coverage for ring.js alone was 100% lines, 97.37% branches and 100% functions.
+
+Playwright tests/ui.py passed in Chromium 138.0.7204.0 at 1366×900 and touch-emulated 390×844 and 320×680. Verified table and SVG selection, keyboard focus and navigation, Thai text, 25 and 40 from B to D, exact endpoint 40, 95 wrapping to A twice, removed owners, reset, filters, empty selections, and restoring a 1,000-key custom seed. Tests also check previous S01 metrics and controls.
+
+The tests do not cover physical devices, screen readers or other browser engines. Dense points can overlap. The table offers the same keys and keyboard selection. No runtime dependencies or build step.

@@ -108,3 +108,38 @@ test('reject empty rings, duplicate nodes, invalid counts, copies and seeds', ()
   for (const seed of [-1, 2 ** 32, NaN]) assert.throws(() => points(['A'], 1, seed));
   for (const n of [-1, 1.1, 10001]) assert.throws(() => compare(config('A'), config('B'), 0, n));
 });
+
+test('worked example uses the same paired lookup for the path and the table', () => {
+  const { workedExample, route } = require('../ring.js');
+  const pair = workedExample();
+  assert.equal(pair.size, 100);
+  assert.deepEqual(
+    pair.keys.filter((k) => k.from !== k.to).map((k) => k.at),
+    [25, 40],
+  );
+  for (const k of pair.keys) {
+    assert.equal(route(pair.old, k.at).node, k.from);
+    assert.equal(route(pair.ring, k.at).node, k.to);
+  }
+  assert.deepEqual(route(pair.ring, 25), { node: 'D', at: 40, exact: false, wrap: false });
+  assert.deepEqual(route(pair.ring, 40), { node: 'D', at: 40, exact: true, wrap: false });
+  for (const ring of [pair.old, pair.ring]) {
+    assert.deepEqual(route(ring, 95), { node: 'A', at: 20, exact: false, wrap: true });
+  }
+});
+
+test('trace resolves the actual replica before and after a node removal', () => {
+  const { route } = require('../ring.js');
+  const pair = compare(config('ABC', 8), config('AC', 8), 123, 200);
+  const prior = JSON.stringify(pair.keys);
+  for (const k of pair.keys) {
+    for (const ring of [pair.old, pair.ring]) {
+      const expected = ring.find((p) => p.at >= k.at) ?? ring[0];
+      const point = route(ring, k.at);
+      assert.equal(point.at, expected.at);
+      assert.equal(point.node, expected.node);
+      assert.equal(point.wrap, expected.at < k.at);
+    }
+  }
+  assert.equal(JSON.stringify(pair.keys), prior);
+});
