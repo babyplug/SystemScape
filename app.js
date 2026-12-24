@@ -116,6 +116,15 @@ function present(pair, action) {
 
   $('order').textContent =
     `${saved ? '0–99' : 'Seed ' + seed} · ลำดับโหนด ${before.nodes.join('')} → ${after.nodes.join('')}`;
+  $('load').innerHTML = ['before', 'after']
+    .map((side) => {
+      const { peak, mean, ratio } = result.load[side];
+      const label = side === 'before' ? 'ก่อน' : 'หลัง';
+      const value =
+        ratio === null ? '— ไม่มีคีย์' : `${peak} ÷ ${mean.toFixed(2)} ≈ ${ratio.toFixed(2)}×`;
+      return `<div><span>${label} · ${result[side].nodes.length} เครื่อง</span><b>${value}</b></div>`;
+    })
+    .join('');
   $('moved').textContent = moved;
   $('stayed').textContent = stayed;
   $('add').disabled = !!saved || after.nodes.length === 8;
