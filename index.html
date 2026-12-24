@@ -74,7 +74,7 @@
         <div class="side">
           <section class="panel">
             <div class="top">
-              <h2>การกระจายคีย์</h2>
+              <h2>คีย์ต่อเครื่องจริง</h2>
               <button class="primary" id="add">＋ เพิ่มโหนด</button>
             </div>
             <div class="row labels">
@@ -83,6 +83,12 @@
             </div>
             <div id="nodes"></div>
             <div id="order"></div>
+            <div class="load">
+              <strong>โหลดสูงสุด ÷ ค่าเฉลี่ยต่อเครื่อง</strong>
+              <div id="load" aria-live="polite"></div>
+              ยิ่งใกล้ 1 เท่า จำนวนคีย์แต่ละเครื่องยิ่งใกล้เคียงกัน ผลขึ้นกับ seed และชุดคีย์
+              การเพิ่ม virtual nodes ไม่ได้ทำให้โหลดสมดุลขึ้นทุกครั้ง
+            </div>
           </section>
           <section class="panel compare" aria-live="polite">
             <h2>คีย์ที่เปลี่ยนเจ้าของ</h2>
