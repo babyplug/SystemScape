@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Consistent Hashing · SystemScape</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="ring.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap brand">
+        <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+          <path fill="#195c50" d="M16 1 31 9 16 17 1 9zM1 14l15 8 15-8v5l-15 8-15-8z" />
+          <circle cx="16" cy="9" r="3" fill="#bcf576" /></svg
+        >SystemScape <span>ระบบกระจาย · ห้องทดลอง 01</span>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="intro">
+        <div>
+          <h1>Consistent Hashing</h1>
+          <p>เมื่อเพิ่มหรือลบโหนด คีย์ไหนต้องย้ายไปอยู่ที่ใหม่?</p>
+        </div>
+        <button id="reset">↺ &nbsp;คืนค่าตัวอย่าง</button>
+      </section>
+      <form id="inputs">
+        <label
+          >Seed <input id="seed" type="number" min="0" max="4294967295" required value="480"
+        /></label>
+        <label
+          >จำนวนคีย์ <input id="count" type="number" min="0" max="1000" required value="120"
+        /></label>
+        <button>ใช้ชุดคีย์นี้</button>
+        <label class="copies"
+          >Virtual nodes ต่อโหนด
+          <select id="copies">
+            <option>1</option>
+            <option>2</option>
+            <option>4</option>
+            <option>8</option>
+            <option>16</option>
+            <option>32</option>
+          </select></label
+        >
+      </form>
+      <div class="layout">
+        <section class="panel map">
+          <div class="top">
+            <h2>วงแหวนแฮช</h2>
+            <span id="change"></span>
+          </div>
+          <svg
+            id="ring"
+            viewBox="-210 -210 420 420"
+            role="img"
+            aria-label="ตำแหน่งคีย์และโหนดบนวงแหวน"
+          ></svg>
+          <div class="legend">
+            <span><i></i>ย้ายโหนด <b id="moved"></b></span
+            ><span><i></i>อยู่ที่เดิม <b id="stayed"></b></span>
+          </div>
+        </section>
+        <div class="side">
+          <section class="panel">
+            <div class="top">
+              <h2>การกระจายคีย์</h2>
+              <button class="primary" id="add">＋ เพิ่มโหนด</button>
+            </div>
+            <div class="row labels">
+              <span>โหนด</span><span>สัดส่วนหลังเปลี่ยน</span><span>ก่อน → หลัง</span
+              ><span>ลบ</span>
+            </div>
+            <div id="nodes"></div>
+            <div id="order"></div>
+          </section>
+          <section class="panel compare" aria-live="polite">
+            <h2>คีย์ที่เปลี่ยนเจ้าของ</h2>
+            <div id="metrics"></div>
+            <p id="note"></p>
+          </section>
+        </div>
+      </div>
+      <section class="guide">
+        <h2>อ่านวงแหวนอย่างไร?</h2>
+        <p>
+          เริ่มที่จุดของคีย์ แล้วเดินตามเข็มนาฬิกาไปยังขีดโหนดแรก รวมตำแหน่งที่ตรงกันพอดี
+          ถ้าผ่านขีดสุดท้ายให้วนกลับไปขีดแรก สีของเส้นวงแหวนบอกเจ้าของปัจจุบัน มุมของจุดแสดงค่าแฮช
+          ระยะจากศูนย์กลางใช้แยกจุดให้อ่านง่าย ลองเพิ่มโหนดแล้วสังเกตจุดสีส้มในช่วงที่เปลี่ยนเจ้าของ
+        </p>
+        <p>
+          Virtual nodes ทำให้โหนดจริงหนึ่งตัวมีหลายตำแหน่งบนวงแหวน จึงอาจช่วยกระจายโหลดได้ดีขึ้น
+          ส่วน Modulo ใช้เศษจากการหารค่าแฮชด้วยจำนวนโหนดเป็นดัชนีในรายการโหนด
+          ผลเปรียบเทียบขึ้นกับชุดคีย์และลำดับโหนด
+        </p>
+      </section>
+      <section class="panel details">
+        <div class="top">
+          <h2>เส้นทางคีย์ <span id="total"></span></h2>
+          <label
+            >แสดง
+            <select id="filter">
+              <option value="all">ทุกคีย์</option>
+              <option value="moved">เฉพาะที่ย้าย</option>
+              <option value="same">เฉพาะที่อยู่เดิม</option>
+            </select></label
+          >
+        </div>
+        <div class="scroll" tabindex="0">
+          <table>
+            <thead>
+              <tr>
+                <th>คีย์</th>
+                <th>Hash (hex)</th>
+                <th>Ring</th>
+                <th>Modulo</th>
+              </tr>
+            </thead>
+            <tbody id="keys"></tbody>
+          </table>
+        </div>
+        <p>
+          ตัวกรองและจุดสีส้มอ้างอิงการย้ายบนวงแหวนเท่านั้น
+          ลูกศรแสดงเจ้าของก่อนและหลังการเปลี่ยนแปลงครั้งล่าสุด
+        </p>
+      </section>
+      <footer>SystemScape &nbsp; / &nbsp; 01 &nbsp; · &nbsp; 32-bit hash ring</footer>
+    </main>
+  </body>
+</html>

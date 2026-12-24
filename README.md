@@ -1,1 +1,58 @@
 # SystemScape
+
+ห้องทดลอง Consistent Hashing ภาษาไทย ลองเปลี่ยนจำนวนโหนดและดูว่าคีย์ไหนย้ายเจ้าของ เปรียบเทียบกับ modulo โดยใช้ค่าแฮชเดียวกันทุกคีย์
+
+## เปิดใช้งาน
+
+เปิด `index.html` ในเบราว์เซอร์ได้โดยตรง ไม่มีขั้นตอน build และไม่ต้องติดตั้ง dependency เพื่อใช้งาน หากต้องการเสิร์ฟผ่าน localhost ให้รันจากโฟลเดอร์ที่มีไฟล์นี้
+
+    python3 -m http.server 8000 --bind 127.0.0.1
+
+แล้วเปิด [localhost:8000](http://localhost:8000)
+
+## ลองในหนึ่งนาที
+
+1. เริ่มจากตัวอย่างที่เพิ่ม D ต่อท้าย A, B, C ด้วย seed 480 จำนวน 120 คีย์ และหนึ่งตำแหน่งต่อโหนด วงแหวนย้าย 27 คีย์ (22.5%) จาก C ไป D อีก 93 คีย์อยู่ที่เดิม ส่วน modulo ย้าย 80 คีย์ (66.7%)
+2. เลือก “เฉพาะที่ย้าย” ในตารางเพื่อดูค่าแฮชและเจ้าของก่อนและหลัง ลบ D แล้วสังเกตว่า 27 คีย์เดิมกลับไป C
+3. เปลี่ยน Virtual nodes เป็น 16 ตำแหน่งต่อโหนด สังเกตการกระจายใหม่ จากนั้นเพิ่ม D อีกครั้งเพื่อวัดผลของการเพิ่มโหนดเพียงอย่างเดียว
+4. ลองเปลี่ยน seed หรือจำนวนคีย์ แล้วกด “ใช้ชุดคีย์นี้” ระบบใช้โหนดปัจจุบันเป็นฐานใหม่ จึงเริ่มที่ 0 คีย์ย้าย การกด “คืนค่าตัวอย่าง” จะกลับไปยังตัวอย่างเริ่มต้น
+
+## วิธีอ่านผล
+
+มุมของจุดวัดตามเข็มนาฬิกาจากด้านบน ระยะจากศูนย์กลางช่วยแยกจุดเท่านั้น จุดสีส้มย้ายเจ้าของ จุดสีเทาอยู่ที่เดิม ขีดบนวงแหวนระบุตำแหน่งโหนด สีแต่ละช่วงแสดงเจ้าของหลังการเปลี่ยนครั้งล่าสุด จุดจำนวนมากอาจทับกัน ให้อ้างอิงค่าจริงจากตาราง
+
+คีย์อยู่กับโหนดแรกที่มีตำแหน่งมากกว่าหรือเท่ากับค่าแฮชของคีย์ หากเลยตำแหน่งสุดท้ายให้วนกลับไปโหนดแรก เมื่อเพิ่มตำแหน่งใหม่ จะรับช่วงตั้งแต่หลังตำแหน่งก่อนหน้าจนถึงตำแหน่งใหม่ รวมจุดปลายด้วย
+
+ตัวอย่างแบบย่อบนวงแหวน 0–99 มี A ที่ 20, B ที่ 60, C ที่ 90 แล้วเพิ่ม D ที่ 40
+
+| ตำแหน่ง | ก่อน | หลัง |
+| ---: | :---: | :---: |
+| 10 | A | A |
+| 25 | B | D |
+| 40 | B | D |
+| 55 | B | B |
+| 95 | A | A |
+
+เฉพาะ 25 และ 40 อยู่ในช่วง (20, 40] จึงย้ายจาก B ไป D ส่วน 95 วนกลับไป A
+
+## Reproducibility
+
+- The UI supports 1–8 nodes, 0–1,000 keys, 1–32 virtual positions per node in powers of two and an unsigned 32-bit seed. Keep the seed fixed when comparing membership changes.
+- Hash UTF-8 JSON arrays `[seed,"key",id]` and `[seed,"node",node,index]` with FNV-1a and the MurmurHash3 32-bit final mixer. IDs start at key-001. Replica indices start at zero. Point ties use node ID then index. Placement uses lower-bound binary search with wraparound.
+- Physical owners determine moves. Modulo uses the same unsigned key hash modulo list length. Removal preserves survivor order. Adding appends the first unused letter, so re-adding a middle node can change modulo order. The current and previous lists are shown below the bars.
+- Percentages use the total key count, rounded to one decimal place. Empty samples display zero. Counts model equal-sized keys, not traffic, replication or transfer cost. Neither lower movement nor better balance is guaranteed for every sample. State lasts only for the current page.
+
+## Tests
+
+Run from the directory containing index.html with Node 22+.
+
+    node --test tests/ring.test.js
+    node --experimental-test-coverage --test tests/ring.test.js
+
+Optional UI smoke checks require Python and Playwright with Chromium.
+
+    python3 -m pip install playwright
+    python3 -m playwright install chromium
+    python3 tests/ui.py
+
+Set CHROMIUM to an existing Chromium executable to use that instead. No package installation is required by the app itself.
