@@ -1,0 +1,110 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { hash, points, owner, compare } = require('../ring.js');
+const config = (ids, copies = 1) => ({ nodes: [...ids], copies });
+
+test('fixed UTF-8 hash vectors', () => {
+  assert.equal(hash('hello'), 2290972270);
+  assert.equal(hash('ทดสอบ'), 753858999);
+});
+
+test('worked example including exact matches, predecessor and wraparound', () => {
+  const ring = [20, 60, 90].map((at, i) => ({ at, node: 'ABC'[i] }));
+  const next = [ring[0], { at: 40, node: 'D' }, ...ring.slice(1)];
+  const keys = [0, 10, 20, 25, 40, 55, 60, 90, 95, 4294967295];
+  assert.equal(keys.map((k) => owner(ring, k)).join(''), 'AAABBBBCAA');
+  assert.equal(keys.map((k) => owner(next, k)).join(''), 'AAADDBBCAA');
+});
+
+test('repeatable default example and conservation of key counts', () => {
+  const run = () => compare(config('ABC'), config('ABCD'), 480, 120);
+  const r = run();
+  assert.deepEqual(r, run());
+  assert.deepEqual([r.moved, r.stayed, r.modulo], [27, 93, 80]);
+  for (const [id, d] of r.distribution) {
+    assert.equal(d.before, r.keys.filter((k) => k.from === id).length);
+    assert.equal(d.after, r.keys.filter((k) => k.to === id).length);
+  }
+});
+
+test('joining only transfers to the new node, removing only from that node', () => {
+  for (const seed of [0, 1, 42, 4294967295])
+    for (const v of [1, 8, 32]) {
+      const a = config('ACD', v),
+        b = config('ABCD', v);
+      const add = compare(a, b, seed, 500),
+        remove = compare(b, a, seed, 500);
+      assert.equal(add.moved, remove.moved);
+      assert.ok(add.keys.every((k) => k.from === k.to || k.to === 'B'));
+      assert.ok(remove.keys.every((k) => k.from === k.to || k.from === 'B'));
+      assert.deepEqual(
+        add.keys.map((k) => k.at),
+        remove.keys.map((k) => k.at),
+      );
+      assert.deepEqual(
+        add.ring.filter((p) => p.node !== 'B'),
+        remove.ring,
+      );
+      for (const k of add.keys) {
+        assert.equal(k.modFrom, a.nodes[k.at % 3]);
+        assert.equal(k.modTo, b.nodes[k.at % 4]);
+      }
+    }
+});
+
+test('same topology moves nothing, including one node and zero keys', () => {
+  for (const c of [config('A'), config('ABC', 16)])
+    for (const count of [0, 100]) {
+      const r = compare(c, c, 12, count);
+      assert.deepEqual([r.moved, r.modulo, r.stayed], [0, 0, count]);
+    }
+});
+
+test('membership order affects modulo but not ring ownership', () => {
+  const r = compare(config('ABC'), config('CAB'), 9, 200);
+  assert.equal(r.moved, 0);
+  assert.equal(r.modulo, 200);
+});
+
+test('more virtual nodes retain existing points and do not affect modulo', () => {
+  const r = compare(config('AB'), config('AB', 8), 100, 200);
+  assert.equal(r.modulo, 0);
+  assert.equal(r.ring.length, 16);
+  assert.deepEqual(
+    r.ring.filter((p) => p.i === 0),
+    points(['A', 'B'], 1, 100),
+  );
+});
+
+test('seed changes both coordinates and key hashes', () => {
+  const c = config('ABC');
+  const a = compare(c, c, 42, 4),
+    b = compare(c, c, 43, 4);
+  assert.notDeepEqual(a.ring, b.ring);
+  assert.notDeepEqual(
+    a.keys.map((k) => k.at),
+    b.keys.map((k) => k.at),
+  );
+});
+
+test('binary search picks the first point on an exact tie', () => {
+  assert.equal(
+    owner(
+      [
+        { at: 1, node: 'A' },
+        { at: 1, node: 'B' },
+      ],
+      1,
+    ),
+    'A',
+  );
+});
+
+test('reject empty rings, duplicate nodes, invalid counts, copies and seeds', () => {
+  assert.throws(() => owner([], 0));
+  for (const ids of [[], ['A', 'A'], ['']]) assert.throws(() => points(ids, 1, 0));
+  for (const v of [0, 65, 1.5]) assert.throws(() => points(['A'], v, 1));
+  for (const seed of [-1, 2 ** 32, NaN]) assert.throws(() => points(['A'], 1, seed));
+  for (const n of [-1, 1.1, 10001]) assert.throws(() => compare(config('A'), config('B'), 0, n));
+});
