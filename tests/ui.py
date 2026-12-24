@@ -7,7 +7,9 @@ url = (Path(__file__).resolve().parents[1] / "index.html").as_uri()
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
     for width, height in [(1366, 900), (390, 844), (320, 680)]:
-        page = browser.new_page(viewport={"width": width, "height": height})
+        mobile = width < 600
+        page = browser.new_page(viewport={"width": width, "height": height},
+                                is_mobile=mobile, has_touch=mobile)
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(url)
@@ -22,8 +24,73 @@ with sync_playwright() as pw:
         assert loc("#stayed").inner_text() == "93"
         assert "66.7%" in loc("#metrics").inner_text()
         assert loc("#keys tr").count() == 120
+        def selected(key, owners):
+            assert loc('#keys button[aria-pressed="true"]').all_inner_texts() == [key]
+            assert loc('#ring [aria-checked="true"]').get_attribute('data-id') == key
+            assert loc('#overlay [data-owner]').evaluate_all(
+                '(els) => els.map(el=>el.dataset.owner).join("")') == owners
+            assert loc('#overlay circle[stroke="white"]').count() == 1
+            assert key in loc('#trace').inner_text()
+
+        loc('#keys [data-id="key-003"] td').last.click()
+        assert loc('#keys .selected button').inner_text() == "key-003"
+        page.keyboard.press("ArrowUp")
+        selected("key-002", "CD")
+        assert "e549da16" in loc('#trace').inner_text()
+        before = [loc(s).inner_text() for s in ["#order", "#change", "#metrics", "#trace"]]
+        loc('#example').click()
+        selected("key-25", "BD")
+        assert loc("#keys tr").count() == 5
+        assert 'ตามเข็มนาฬิกาเจอ B ที่ 60' in loc('#trace').inner_text()
+        assert 'เจอ D ที่ 40' in loc('#trace').inner_text()
+        assert 'ย้ายจาก B ไป D' in loc('#trace').inner_text()
+        marker = loc('#ring [data-id="key-40"]')
+        if mobile:
+            marker.tap()
+        else:
+            marker.click()
+        selected("key-40", "BD")
+        assert 'ตรงกับ D ที่ 40 พอดี' in loc('#trace').inner_text()
+        assert loc('#overlay [data-owner="D"] path').count() == 0
+        page.keyboard.press("End")
+        selected("key-95", "AA")
+        assert loc('#trace').inner_text().count('วนกลับไป A ที่ 20') == 2
+        assert 'อยู่ที่เดิม' in loc('#trace').inner_text()
+        button = loc('#keys [data-id="key-25"] button')
+        if mobile:
+            button.tap()
+        else:
+            button.click()
+        selected("key-25", "BD")
+        page.keyboard.press("ArrowDown")
+        page.keyboard.press("Space")
+        selected("key-40", "BD")
+        loc('#jump').click()
+        assert loc('#ring [aria-checked="true"]').evaluate('el=>el===document.activeElement')
+        page.keyboard.press("ArrowLeft")
+        selected("key-25", "BD")
+        loc("#filter").select_option("same")
+        selected("key-10", "AA")
+        check_layout()
+        loc('#example').click()
+        selected("key-002", "CD")
+        assert before == [loc(s).inner_text() for s in ["#order", "#change", "#metrics", "#trace"]]
+        assert loc('#seed').input_value() == '480'
+        loc('[data-node="D"]').click()
+        selected("key-002", "DC")
+        assert 'ถูกนำออก' in loc('#trace').inner_text()
+        loc('#add').click()
+        selected("key-002", "CD")
+        loc('#example').click()
+        loc('#reset').click()
+        assert loc('#seed').is_enabled()
+        selected("key-002", "CD")
         loc("#filter").select_option("moved")
         assert loc("#keys tr").count() == 27
+        loc("#example").click()
+        loc("#example").click()
+        assert loc("#filter").input_value() == "moved"
+        selected("key-002", "CD")
         loc("#filter").select_option("same")
         assert loc("#keys tr").count() == 93
         loc('[data-node="D"]').click()
@@ -38,6 +105,9 @@ with sync_playwright() as pw:
         loc("#inputs button").click()
         assert loc("#moved").inner_text() == "0"
         check_layout()
+        assert loc("#overlay [data-owner]").count() == 0
+        assert loc("#jump").is_hidden()
+        assert "ไม่มีคีย์" in loc("#trace").inner_text()
         for node in "CBA":
             loc(f'[data-node="{node}"]').click()
         assert loc('[data-node="D"]').is_disabled()
@@ -48,6 +118,16 @@ with sync_playwright() as pw:
         loc("#inputs button").click()
         loc("#filter").select_option("all")
         assert loc("#keys tr").count() == 1000
+        loc("#example").click()
+        loc("#example").click()
+        assert loc("#seed").input_value() == "123"
+        assert loc("#copies").input_value() == "16"
+        assert loc("#keys tr").count() == 1000
+        loc("#filter").select_option("moved")
+        assert loc("#overlay [data-owner]").count() == 0
+        assert "ตัวกรอง" in loc("#trace").inner_text()
+        loc("#filter").select_option("all")
+        assert loc("#ring [aria-checked=true]").count() == 1
         check_layout()
         loc("#reset").click()
         assert loc("#moved").inner_text() == "27"
