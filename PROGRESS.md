@@ -23,3 +23,11 @@ Node 24.24.0 passed node --check app.js and all 12 tests with node --experimenta
 Playwright tests/ui.py passed in Chromium 138.0.7204.0 at 1366×900 and touch-emulated 390×844 and 320×680. Verified table and SVG selection, keyboard focus and navigation, Thai text, 25 and 40 from B to D, exact endpoint 40, 95 wrapping to A twice, removed owners, reset, filters, empty selections, and restoring a 1,000-key custom seed. Tests also check previous S01 metrics and controls.
 
 The tests do not cover physical devices, screen readers or other browser engines. Dense points can overlap. The table offers the same keys and keyboard selection. No runtime dependencies or build step.
+
+## 2026-12-25 · S03 Virtual nodes and physical load
+
+Built on #2 at f324a19. Reused the existing selector, key generation, distribution rows and selection logic. The Thai view now compares peak key count divided by mean for each physical topology, including idle members. An empty sample has no ratio. All keys have equal weight regardless of the table filter. This does not measure production traffic or guarantee better balance with more virtual nodes.
+
+Node 24.24.0 passed node --check app.js and all 15 tests with node --experimental-test-coverage --test tests/ring.test.js. Coverage for ring.js was 100% lines, 97.78% branches and 100% functions. Checks include all six selector values, repeatability, conserved counts, one machine, zero keys, topology membership and a real placement tie at 1634864427 in both node orders.
+
+Playwright tests/ui.py passed in Chromium 138.0.7204.0 at 1366×900 and touch-emulated 390×844 and 320×680. Verified seed, IDs, hash coordinates and selected key across 1 → 2 → 4 → 1, before/after ratios, totals, the 0–99 example, empty and single-machine states, no NaN and viewport fit. Physical devices and other engines were not tested.
