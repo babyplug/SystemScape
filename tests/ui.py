@@ -37,9 +37,33 @@ with sync_playwright() as pw:
         page.keyboard.press("ArrowUp")
         selected("key-002", "CD")
         assert "e549da16" in loc('#trace').inner_text()
+        def inputs():
+            return loc('#keys tr').evaluate_all(
+                'rows=>rows.map(r=>[r.dataset.id,r.cells[1].textContent])')
+
+        def loads(before_ratio, after_ratio):
+            assert [v.split()[-1] for v in loc('#load b').all_inner_texts()] == [before_ratio, after_ratio]
+            check_layout()
+
+        loads("1.40×", "1.30×")
+        original = inputs()
+        for copies, owners, previous, current in [
+            ("2", "DA", "1.30×", "1.37×"),
+            ("4", "AA", "1.37×", "1.93×"),
+            ("1", "AD", "1.93×", "1.30×"),
+        ]:
+            loc("#copies").select_option(copies)
+            selected("key-002", owners)
+            assert inputs() == original and loc("#seed").input_value() == "480"
+            loads(previous, current)
+            counts = [list(map(int, row.split(" → "))) for row in loc("#nodes .num").all_inner_texts()]
+            assert list(map(sum, zip(*counts))) == [120, 120]
+        loc("#reset").click()
+        selected("key-002", "CD")
         before = [loc(s).inner_text() for s in ["#order", "#change", "#metrics", "#trace"]]
         loc('#example').click()
         selected("key-25", "BD")
+        loads("1.80×", "1.60×")
         assert loc("#keys tr").count() == 5
         assert 'ตามเข็มนาฬิกาเจอ B ที่ 60' in loc('#trace').inner_text()
         assert 'เจอ D ที่ 40' in loc('#trace').inner_text()
@@ -108,9 +132,14 @@ with sync_playwright() as pw:
         assert loc("#overlay [data-owner]").count() == 0
         assert loc("#jump").is_hidden()
         assert "ไม่มีคีย์" in loc("#trace").inner_text()
+        loads("ไม่มีคีย์", "ไม่มีคีย์")
         for node in "CBA":
             loc(f'[data-node="{node}"]').click()
         assert loc('[data-node="D"]').is_disabled()
+        loc("#count").fill("11")
+        loc("#inputs button").click()
+        loads("1.00×", "1.00×")
+        assert loc("#nodes .num").inner_text() == "11 → 11"
         for _ in range(7):
             loc("#add").click()
         assert loc("#add").is_disabled()
