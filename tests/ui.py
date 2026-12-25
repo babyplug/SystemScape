@@ -207,6 +207,67 @@ with sync_playwright() as pw:
         assert not routes() and loc("#transfers li").count() == 0
         assert loc("#overlay [data-owner]").count() == 0
         check_layout()
+        # Same ring, two workloads. Check displayed per-node totals and bar scales.
+        loc("#reset").click()
+        loc("#count").fill("5")
+        loc("#inputs button").click()
+        loc('#keys [data-id="key-004"] button').click()
+        selected("key-004", "DD")
+        sample = inputs()
+        def chart(keys, rates, owner=None):
+            rows = loc("#traffic-rows .traffic-row")
+            assert rows.count() == len(keys)
+            for idx, (n, rate) in enumerate(zip(keys, rates)):
+                row = rows.nth(idx)
+                assert row.locator("small").count() == int(idx == owner)
+                for col, value, total in [(2, n, sum(keys)), (3, rate, sum(rates))]:
+                    cell = row.locator(f":scope > div:nth-child({col})")
+                    assert float(cell.inner_text().replace(",", "")) == value
+                    width = cell.locator(".bar div").evaluate("el => parseFloat(el.style.width)")
+                    assert abs(width - (100 * value / total if total else 0)) < 0.001
+                assert row.evaluate("r=>r.children[1].getBoundingClientRect().right <= r.children[2].getBoundingClientRect().left")
+            check_layout()
+
+        chart([0, 2, 1, 2], [0, 400, 200, 400])
+        loc("#mode").select_option("hot")
+        loc("#hot-key").select_option("key-002")
+        assert "600 RPS" in loc("#rates").inner_text()
+        assert "4 คีย์รับคีย์ละ 100 RPS" in loc("#rates").inner_text()
+        chart([0, 2, 1, 2], [0, 200, 100, 700], 3)
+        selected("key-004", "DD")
+        assert inputs() == sample
+        loc("#copies").select_option("2")
+        assert inputs() == sample and loc("#seed").input_value() == "480"
+        selected("key-004", "DA")
+        chart([2, 2, 0, 1], [700, 200, 0, 100], 0)
+        loc("#filter").select_option("moved")
+        loc("#mode").select_option("equal")
+        chart([2, 2, 0, 1], [400, 400, 0, 200])
+        selected("key-004", "DA")
+        loc("#mode").select_option("hot")
+        loc("#rps").fill("500")
+        loc("#example").click()
+        loc("#mode").select_option("equal")
+        loc("#example").click()
+        assert loc("#hot-key").input_value() == "key-002"
+        assert loc("#filter").input_value() == "moved"
+        chart([2, 2, 0, 1], [350, 100, 0, 50], 0)
+        for value in ["", "-1", "0.5", "1000000001"]:
+            loc("#rps").fill(value)
+            assert "กรอก RPS" in loc("#rates").inner_text()
+            assert not loc("#traffic-rows .traffic-row").count()
+            check_layout()
+        loc("#rps").fill("0")
+        chart([2, 2, 0, 1], [0, 0, 0, 0], 0)
+        loc("#rps").fill("1000")
+        loc("#count").fill("1")
+        loc("#inputs button").click()
+        chart([0, 1, 0, 0], [0, 1000, 0, 0], 1)
+        assert "รับทั้งหมด" in loc("#rates").inner_text()
+        loc("#count").fill("0")
+        loc("#inputs button").click()
+        chart([0]*4, [0]*4)
+        assert loc("#hot-key").is_disabled() and "ไม่มีคีย์" in loc("#rates").inner_text()
         assert not errors, errors
         page.close()
         print(f"Chromium {browser.version} {width}x{height} passed")
