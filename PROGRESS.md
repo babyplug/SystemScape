@@ -69,3 +69,13 @@ At seed 119, ABC, four virtual positions each, five keys, RF 3 and R 2, the full
 Node 24.24.0 passed node --check app.js, node --check ring.js and all 29 tests with node --experimental-test-coverage --test tests/ring.test.js. ring.js coverage was 100% lines, 98.85% branches and 100% functions. Tests include no replacement of failed owners, restoration, insufficient machines, invalid R, one machine and empty samples.
 
 Playwright tests/ui.py passed on Chromium 138.0.7204.0 at 1366×900 and touch-emulated 390×844 and 320×680. Verified toggles, thresholds, matched and empty filters, selected responses, RF reduction, example and reset handling, zero keys, viewport fit and S01–S06 regression checks. No physical device or cross-engine tests. The model counts responses only and does not check freshness, consistency, repair or redistribution.
+
+## 2026-12-25 · S08 Shard Migration Budget
+
+Stacked on [PR #7](https://github.com/babyplug/SystemScape/pull/7) at 0454f1352d2b7f232ebc32c9dc3ec739f2dc08bc. The budget reads S04 directed primary transfer counts. Changing the two numeric inputs only updates the estimate. Pair times use the full shared bandwidth one pair at a time. The lower bound divides total MiB by aggregate MiB/s.
+
+Seed 204, ABCD, 500 keys and 1 → 2 virtual positions per node move 250 primaries. At 4 MiB/key and 100 MiB/s, B → D costs 300 MiB (3 s), A → C 540 MiB (5.4 s), and C → B 160 MiB (1.6 s). Total 1,000 MiB and 10 seconds. See README.md for reproduction.
+
+Node 24.24.0 passed node --check app.js, node --check ring.js and all 33 tests with node --experimental-test-coverage --test tests/ring.test.js. ring.js coverage was 100% lines, 99% branches and 100% functions. Cases include reversed transfers, fractional inputs, unchanged topology, no keys, invalid counts, nonpositive inputs, unsafe totals and time underflow.
+
+Playwright tests/ui.py passed in Chromium 138.0.7204.0 at 1366×900 and touch-emulated 390×844 and 320×680. Checked the three pairs and total, invalid input and recovery, restoration, filters, selection, seed, routing, traffic, replica and read state, viewport fit and earlier S01–S07 behavior. Physical devices, other engines and assistive technology were not tested. Uniform object size and ideal throughput only. No replica redistribution, concurrent writes, system or network overhead, or real transfers.

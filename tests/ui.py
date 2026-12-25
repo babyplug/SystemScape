@@ -398,6 +398,58 @@ with sync_playwright() as pw:
         counts(120, 0, 0)
         assert loc("#filter").input_value() == "all"
         assert loc('#machines [aria-pressed="true"]').count() == 4
+        # The budget follows the full comparison, independent of the visible rows.
+        def costs():
+            return loc("#budget-table tr").evaluate_all(
+                "rows => rows.slice(1).map(r => Array.from(r.cells, c => c.textContent))")
+
+        assert costs() == [["C → D", "27", "108", "1.08"], ["รวม", "27", "108", "1.08"]]
+        loc("#seed").fill("204")
+        loc("#count").fill("500")
+        loc("#inputs button").click()
+        assert "ไม่มีคีย์ย้าย" in loc("#budget-result").inner_text()
+        assert "0 MiB · ขั้นต่ำ 0 วินาที" in loc("#budget-result").inner_text()
+        assert loc("#budget-table").is_hidden()
+        loc("#copies").select_option("2")
+        expected = [["B → D", "75", "300", "3"], ["A → C", "135", "540", "5.4"],
+                    ["C → B", "40", "160", "1.6"], ["รวม", "250", "1,000", "10"]]
+        assert costs() == expected
+        assert "250 คีย์ · 1,000 MiB · ขั้นต่ำ 10 วินาที" in loc("#budget-result").inner_text()
+        check_layout()
+        if os.getenv("SCREENSHOTS"):
+            loc(".budget").screenshot(path=f"/tmp/budget-{width}.png")
+        loc("#filter").select_option("same")
+        loc("#rf").select_option("4")
+        toggle("A")
+        prior = state(), loc("#owners").inner_text(), loc("#read-total").inner_text()
+        assert costs() == expected
+        loc("#size-mib").fill("0.5")
+        loc("#bandwidth").fill("2.5")
+        assert costs()[-1] == ["รวม", "250", "125", "50"]
+        for field, valid in [("#size-mib", "0.5"), ("#bandwidth", "2.5")]:
+            for value in ["", "0", "-1", "1e25"]:
+                loc(field).fill(value)
+                assert loc(field).get_attribute("aria-invalid") == "true"
+                assert loc("#budget-table").is_hidden() and not costs()
+                assert "ต้องมากกว่า 0" in loc("#budget-result").inner_text()
+                check_layout()
+            loc(field).fill(valid)
+        loc("#bandwidth").fill("1e-20")
+        assert "นอกช่วง" in loc("#budget-result").inner_text() and not costs()
+        loc("#bandwidth").fill("2.5")
+        assert prior == (state(), loc("#owners").inner_text(), loc("#read-total").inner_text())
+        loc("#example").click()
+        loc("#bandwidth").fill("25")
+        loc("#example").click()
+        assert costs()[-1] == ["รวม", "250", "125", "50"]
+        loc("#count").fill("0")
+        loc("#inputs button").click()
+        assert "ไม่มีคีย์ในชุดนี้ · 0 MiB · ขั้นต่ำ 0 วินาที" in loc("#budget-result").inner_text()
+        assert not costs()
+        loc("#reset").click()
+        assert loc("#size-mib").input_value() == "4"
+        assert loc("#bandwidth").input_value() == "100"
+        assert costs()[-1] == ["รวม", "27", "108", "1.08"]
         assert not errors, errors
         page.close()
         print(f"Chromium {browser.version} {width}x{height} passed")

@@ -96,6 +96,31 @@ const Ring = (() => {
     return { counts, keys };
   }
 
+  // Each pair contributes volume / aggregate bandwidth to the same budget.
+  // Do not give each concurrent route a separate copy of the link capacity.
+  function migrationBudget(transfers, sizeMiB, bandwidth) {
+    for (const value of [sizeMiB, bandwidth]) {
+      if (!Number.isFinite(value) || value <= 0 || value > Number.MAX_SAFE_INTEGER)
+        throw new RangeError('invalid migration input');
+    }
+    function estimate(count) {
+      integer(count, 0, Number.MAX_SAFE_INTEGER);
+      const mib = count * sizeMiB;
+      const seconds = mib / bandwidth;
+      if (mib > Number.MAX_SAFE_INTEGER || seconds > Number.MAX_SAFE_INTEGER ||
+          (count > 0 && seconds === 0))
+        throw new RangeError('migration result outside supported range');
+      return { count, mib, seconds };
+    }
+    let moved = 0;
+    const pairs = transfers.map(({ from, to, count }) => {
+      const cost = estimate(count);
+      moved += count;
+      return { from, to, ...cost };
+    });
+    return { pairs, total: estimate(moved) };
+  }
+
   function owner(ring, position) {
     return route(ring, position).node;
   }
@@ -197,6 +222,6 @@ const Ring = (() => {
     return { nodes, hotRate, regularRate, assigned: n ? total : 0 };
   }
 
-  return { hash, points, owner, compare, route, workedExample, traffic, placement, assignments, availability };
+  return { hash, points, owner, compare, route, workedExample, traffic, placement, assignments, availability, migrationBudget };
 })();
 if (typeof module !== 'undefined') module.exports = Ring;
