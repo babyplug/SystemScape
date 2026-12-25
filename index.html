@@ -97,6 +97,28 @@
           </section>
         </div>
       </div>
+      <section class="panel placement">
+        <div class="top">
+          <h2>ตำแหน่งสำเนาของคีย์ที่เลือก</h2>
+          <label>จำนวนสำเนารวม (RF)
+            <select id="rf">
+              <option>1</option><option>2</option><option selected>3</option><option>4</option>
+              <option>5</option><option>6</option><option>7</option><option>8</option>
+            </select>
+          </label>
+        </div>
+        <div role="status" aria-atomic="true">
+          <p id="replica-status"></p>
+          <ol id="owners" aria-label="ลำดับเครื่องที่เก็บสำเนา"></ol>
+        </div>
+        <details id="walk">
+          <summary id="walk-title"></summary>
+          <ol id="steps" aria-label="ตำแหน่งตามเข็มนาฬิกา"></ol>
+        </details>
+        <p>เริ่มที่ Primary บนวงแหวนปัจจุบัน แล้วเดินตามเข็มนาฬิกาไม่เกินหนึ่งรอบ
+          ข้าม Virtual node ของเครื่องที่เลือกแล้ว เพราะถ้าเครื่องนั้นเสีย จะเข้าถึงสำเนาทุกชุดบนเครื่องนั้นไม่ได้
+          แบบจำลองนี้แสดงตำแหน่งเท่านั้น ไม่มีการคัดลอกข้อมูลจริง</p>
+      </section>
       <section class="panel traffic">
         <h2>จำนวนคีย์กับโหลดคำขอต่อเครื่อง</h2>
         <p>RPS คือจำนวนคำขอต่อวินาที ตัวเลขนี้เป็นการจำลอง ไม่ใช่ข้อมูลจากระบบจริง</p>
