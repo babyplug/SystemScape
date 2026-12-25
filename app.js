@@ -75,9 +75,10 @@ function draw() {
 
 function table() {
   const filter = $('filter').value;
-  const keys = result.keys.filter(
-    (k) => filter === 'all' || (filter === 'moved') === (k.from !== k.to),
-  );
+  const keys = result.keys.filter((k) => {
+    if (Object.hasOwn(readLabels, filter)) return reads.keys.get(k.id).status === filter;
+    return filter === 'all' || (filter === 'moved') === (k.from !== k.to);
+  });
   visible = keys;
   if (!keys.some((k) => k.id === selected)) selected = keys[0]?.id;
   $('total').textContent = '(' + keys.length + ')';
@@ -96,8 +97,8 @@ function table() {
   selectKey(selected);
 }
 
-function transition(before, after, action) {
-  present(Ring.compare(before, after, seed, count), action);
+function transition(before, after, action, required) {
+  present(Ring.compare(before, after, seed, count), action, undefined, required);
 }
 
 const formatRate = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
@@ -136,11 +137,12 @@ function renderTraffic() {
 
 $('mode').onchange = $('hot-key').onchange = $('rps').oninput = renderTraffic;
 
-function present(pair, action, hotId = $('hot-key').value) {
+function present(pair, action, hotId = $('hot-key').value, required = Number($('required').value)) {
   result = pair;
   const { before, after } = result;
   current = after;
   count = result.keys.length;
+  prepareReads(required);
   $('hot-key').replaceChildren(...result.keys.map(({ id }) => new Option(id, id)));
   if (result.keys.some((key) => key.id === hotId)) $('hot-key').value = hotId;
   renderTraffic();
@@ -211,6 +213,7 @@ function present(pair, action, hotId = $('hot-key').value) {
 
 function reset() {
   saved = null;
+  down = new Set();
   selected = 'key-002';
   $('inputs').reset();
   $('rf').value = '3';
@@ -225,6 +228,7 @@ function reset() {
     { nodes: [...'ABC'], copies: 1 },
     { nodes: [...'ABCD'], copies: 1 },
     'เพิ่ม D · 3 → 4 โหนด',
+    2,
   );
 }
 $('reset').onclick = reset;
@@ -270,12 +274,15 @@ $('example').onclick = () => {
     $('rf').value = original.rf;
     $('mode').value = original.mode;
     $('rps').value = original.rps;
-    present(original.pair, original.action, original.hotId);
+    down = original.down;
+    present(original.pair, original.action, original.hotId, original.required);
   } else {
     saved = {
       pair: result, action: $('change').textContent, selected, filter: $('filter').value,
+      down, required: Number($('required').value),
       rf: $('rf').value, mode: $('mode').value, rps: $('rps').value, hotId: $('hot-key').value,
     };
+    down = new Set();
     selected = 'key-25';
     $('filter').value = 'all';
     present(Ring.workedExample(), 'เพิ่ม D ที่ 40');
@@ -315,7 +322,7 @@ function renderPlacement(key) {
     return;
   }
   const rf = Number($('rf').value);
-  const plan = Ring.placement(result.ring, key.at, rf);
+  const plan = fixed.plans.get(key.id);
   status.textContent = `${key.id} · เลือกได้ ${plan.owners.length}/${rf} เครื่อง` +
     (plan.shortfall ? ` · ขาด ${plan.shortfall} สำเนา เพราะเครื่องจริงไม่พอ` : ' · ครบตาม RF');
   status.classList.toggle('shortfall', plan.shortfall > 0);
@@ -334,7 +341,67 @@ function renderPlacement(key) {
   }
 }
 
-$('rf').onchange = () => renderPlacement(visible.find((key) => key.id === selected));
+const readLabels = {
+  full: 'อ่านได้ครบทุกสำเนา',
+  degraded: 'อ่านได้แต่สำเนาไม่ครบ',
+  unavailable: 'อ่านไม่ได้',
+};
+let down = new Set();
+let fixed, reads;
+
+function prepareReads(required) {
+  const rf = Number($('rf').value);
+  fixed = Ring.assignments(result, rf);
+  $('required').replaceChildren(...Array.from({ length: rf }, (_, i) => new Option(i + 1, i + 1)));
+  $('required').value = String(Math.min(required, rf));
+  down = new Set(current.nodes.filter(node => down.has(node)));
+  $('machines').replaceChildren(...current.nodes.map(node => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.machine = node;
+    button.onclick = () => {
+      if (down.has(node)) down.delete(node);
+      else down.add(node);
+      refreshReads();
+    };
+    return button;
+  }));
+  updateReads();
+}
+
+function updateReads() {
+  reads = Ring.availability(fixed, Number($('required').value), down);
+  for (const button of $('machines').children) {
+    const node = button.dataset.machine;
+    button.setAttribute('aria-pressed', String(!down.has(node)));
+    button.textContent = node + (down.has(node) ? ' · ปิด' : ' · เปิด');
+  }
+  for (const status of Object.keys(readLabels)) $(status).textContent = reads.counts[status];
+  $('read-total').textContent = count
+    ? `อ่านได้ ${count - reads.counts.unavailable}/${count} คีย์ · RF ${fixed.rf} · R ${$('required').value}`
+    : 'ไม่มีคีย์ในชุดนี้';
+}
+
+function selectedRead() {
+  const info = reads.keys.get(selected);
+  $('read-key').textContent = info
+    ? `${selected} · ${readLabels[info.status]} · ตอบ ${info.responding.length}/${fixed.rf} เครื่อง (${info.responding.join(', ') || 'ไม่มีเครื่องตอบ'})`
+    : count ? 'ไม่มีคีย์ตรงกับตัวกรอง' : '';
+}
+
+function refreshReads() {
+  updateReads();
+  if (Object.hasOwn(readLabels, $('filter').value)) table();
+  else selectedRead();
+}
+
+$('required').onchange = refreshReads;
+$('rf').onchange = () => {
+  prepareReads(Number($('required').value));
+  table();
+};
+
+
 
 function selectKey(id) {
   selected = id;
@@ -362,6 +429,7 @@ function selectKey(id) {
     el.setAttribute('tabindex', on ? '0' : '-1');
   }
   renderPlacement(key);
+  selectedRead();
   $('jump').hidden = !key;
   if (!key) {
     $('overlay').innerHTML = '';

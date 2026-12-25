@@ -73,6 +73,29 @@ const Ring = (() => {
     return { owners: [...owners], steps, shortfall: rf - owners.size };
   }
 
+  // Placement is independent of liveness. Never walk past a failed owner
+  // to recruit a replacement, or silently lower the requested response count.
+  function assignments(pair, rf) {
+    integer(rf, 1, Number.MAX_SAFE_INTEGER);
+    const plans = new Map();
+    for (const key of pair.keys) plans.set(key.id, placement(pair.ring, key.at, rf));
+    return { rf, plans };
+  }
+
+  function availability({ rf, plans }, required, down) {
+    integer(required, 1, rf);
+    const counts = { full: 0, degraded: 0, unavailable: 0 };
+    const keys = new Map();
+    for (const [id, plan] of plans) {
+      const responding = plan.owners.filter(node => !down.has(node));
+      const status = responding.length < required ? 'unavailable'
+        : responding.length < rf ? 'degraded' : 'full';
+      counts[status]++;
+      keys.set(id, { responding, status });
+    }
+    return { counts, keys };
+  }
+
   function owner(ring, position) {
     return route(ring, position).node;
   }
@@ -174,6 +197,6 @@ const Ring = (() => {
     return { nodes, hotRate, regularRate, assigned: n ? total : 0 };
   }
 
-  return { hash, points, owner, compare, route, workedExample, traffic, placement };
+  return { hash, points, owner, compare, route, workedExample, traffic, placement, assignments, availability };
 })();
 if (typeof module !== 'undefined') module.exports = Ring;
