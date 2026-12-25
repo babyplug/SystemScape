@@ -213,6 +213,8 @@ function reset() {
   saved = null;
   selected = 'key-002';
   $('inputs').reset();
+  $('rf').value = '3';
+  $('walk').open = false;
   $('mode').value = 'equal';
   $('rps').value = $('rps').defaultValue;
   $('hot-key').replaceChildren();
@@ -265,13 +267,14 @@ $('example').onclick = () => {
     saved = null;
     selected = original.selected;
     $('filter').value = original.filter;
+    $('rf').value = original.rf;
     $('mode').value = original.mode;
     $('rps').value = original.rps;
     present(original.pair, original.action, original.hotId);
   } else {
     saved = {
       pair: result, action: $('change').textContent, selected, filter: $('filter').value,
-      mode: $('mode').value, rps: $('rps').value, hotId: $('hot-key').value,
+      rf: $('rf').value, mode: $('mode').value, rps: $('rps').value, hotId: $('hot-key').value,
     };
     selected = 'key-25';
     $('filter').value = 'all';
@@ -298,6 +301,41 @@ function track(at, point, r, old) {
   return `<g data-owner="${point.node}" data-at="${point.at}">${arc}${dot(b, r, 6, '#102b30')}${dot(b, r, 4, color)}</g>`;
 }
 
+function renderPlacement(key) {
+  const status = $('replica-status');
+  const owners = $('owners');
+  const steps = $('steps');
+  owners.replaceChildren();
+  steps.replaceChildren();
+  $('walk').hidden = !key;
+  status.classList.remove('shortfall');
+  if (!key) {
+    status.textContent = count ? 'ไม่มีคีย์ตรงกับตัวกรอง' : 'ไม่มีคีย์ในชุดนี้';
+    $('walk-title').textContent = '';
+    return;
+  }
+  const rf = Number($('rf').value);
+  const plan = Ring.placement(result.ring, key.at, rf);
+  status.textContent = `${key.id} · เลือกได้ ${plan.owners.length}/${rf} เครื่อง` +
+    (plan.shortfall ? ` · ขาด ${plan.shortfall} สำเนา เพราะเครื่องจริงไม่พอ` : ' · ครบตาม RF');
+  status.classList.toggle('shortfall', plan.shortfall > 0);
+  plan.owners.forEach((node, i) => {
+    const item = document.createElement('li');
+    item.textContent = `${i ? 'Replica ' + i : 'Primary'} · ${node}`;
+    owners.append(item);
+  });
+  $('walk-title').textContent = `เส้นทางตามเข็ม · ตรวจ ${plan.steps.length}/${result.ring.length} ตำแหน่ง` +
+    ` · ข้ามซ้ำ ${plan.steps.length - plan.owners.length} ครั้ง`;
+  for (const { node, at, skipped } of plan.steps) {
+    const item = document.createElement('li');
+    item.textContent = `${node} · ${coordinate(at)} · ${skipped ? 'ข้ามเครื่องซ้ำ' : 'เลือก'}`;
+    item.classList.toggle('skipped', skipped);
+    steps.append(item);
+  }
+}
+
+$('rf').onchange = () => renderPlacement(visible.find((key) => key.id === selected));
+
 function selectKey(id) {
   selected = id;
   const key = visible.find((k) => k.id === id);
@@ -323,6 +361,7 @@ function selectKey(id) {
     el.setAttribute('aria-checked', String(on));
     el.setAttribute('tabindex', on ? '0' : '-1');
   }
+  renderPlacement(key);
   $('jump').hidden = !key;
   if (!key) {
     $('overlay').innerHTML = '';

@@ -34,7 +34,7 @@ const Ring = (() => {
     );
   }
 
-  function route(ring, position) {
+  function lowerBound(ring, position) {
     if (!ring.length) throw new Error('empty ring');
     let lo = 0,
       hi = ring.length;
@@ -43,6 +43,11 @@ const Ring = (() => {
       if (ring[mid].at < position) lo = mid + 1;
       else hi = mid;
     }
+    return lo;
+  }
+
+  function route(ring, position) {
+    const lo = lowerBound(ring, position);
     const point = ring[lo % ring.length];
     return {
       node: point.node,
@@ -50,6 +55,22 @@ const Ring = (() => {
       exact: point.at === position,
       wrap: lo === ring.length,
     };
+  }
+
+  // RF includes the primary. Count positions, not coordinates: distinct
+  // physical nodes may share a coordinate and still be eligible.
+  function placement(ring, position, rf) {
+    integer(rf, 1, Number.MAX_SAFE_INTEGER);
+    const start = lowerBound(ring, position) % ring.length;
+    const owners = new Set();
+    const steps = [];
+    for (let i = 0; i < ring.length && owners.size < rf; i++) {
+      const { node, at } = ring[(start + i) % ring.length];
+      const skipped = owners.has(node);
+      steps.push({ node, at, skipped });
+      if (!skipped) owners.add(node);
+    }
+    return { owners: [...owners], steps, shortfall: rf - owners.size };
   }
 
   function owner(ring, position) {
@@ -153,6 +174,6 @@ const Ring = (() => {
     return { nodes, hotRate, regularRate, assigned: n ? total : 0 };
   }
 
-  return { hash, points, owner, compare, route, workedExample, traffic };
+  return { hash, points, owner, compare, route, workedExample, traffic, placement };
 })();
 if (typeof module !== 'undefined') module.exports = Ring;

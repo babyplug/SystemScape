@@ -69,6 +69,29 @@ RPS เป็นค่าจำลองจากน้ำหนักคีย�
 
 การเลือกคีย์ไม่เปลี่ยนสถิติ หากเปลี่ยนโหนดหรือตัวกรองแล้วคีย์เดิมยังอยู่ในรายการ ระบบจะเลือกคีย์นั้นต่อไป หากไม่อยู่จะเลือกคีย์แรกที่เหลือ ถ้าไม่มีคีย์ ระบบจะล้างเส้นทาง จุดที่อยู่ใกล้กันอาจแตะยาก ให้เลือกจากตารางแทน
 
+## เลือกเครื่องเก็บสำเนา (Replica Placement)
+
+Replication factor (RF) นับจำนวนสำเนาทั้งหมดรวม Primary ด้วย เลือกได้ 1–8 ค่าเริ่มต้นคือ 3 ถ้า RF เป็น 1 จะเห็นเฉพาะเจ้าของปัจจุบันของคีย์ที่เลือก
+
+1. กด “คืนค่าตัวอย่าง” แล้วลบ D ให้เหลือ A, B, C ตั้ง Seed เป็น 119 จำนวนคีย์เป็น 1 กด “ใช้ชุดคีย์นี้” แล้วตั้ง Virtual nodes ต่อโหนดเป็น 4
+2. ดู “ตำแหน่งสำเนาของคีย์ที่เลือก” ที่ RF 3 เปิด “เส้นทางตามเข็ม” สำหรับ key-001 จะเห็น 5 ตำแหน่งแรกจากทั้งหมด 12 ตำแหน่ง
+
+| ลำดับ | เครื่อง | การตัดสินใจ |
+|---|---|---|
+| 1 | A | เลือกเป็น Primary |
+| 2 | A | ข้ามเพราะถือ Primary แล้ว |
+| 3 | B | เลือกเป็น Replica 1 |
+| 4 | A | ข้ามเพราะเป็นเครื่องเดิม |
+| 5 | C | เลือกเป็น Replica 2 แล้วหยุด |
+
+Virtual node แต่ละจุดเป็นตำแหน่งบนวงแหวน เครื่องเดียวมีได้หลายจุด หากเลือก A ซ้ำแล้วเครื่อง A หยุดทำงาน จะเข้าถึงสำเนาบน A ไม่ได้ทั้งคู่ จึงนับเครื่องจริงแต่ละเครื่องเพียงครั้งเดียว
+
+3. ลบ C โดยคง RF ที่ 3 จะเหลือ A และ B ระบบตรวจครบ 8 ตำแหน่งในหนึ่งรอบแล้วแจ้งว่าขาด 1 สำเนา ลองลด RF เป็น 1 จะหยุดทันทีที่เจอ A
+
+การค้นหาเริ่มที่ตำแหน่งแรกที่มากกว่าหรือเท่ากับแฮชคีย์ เมื่อถึงท้ายวงแหวนจะวนกลับต้นวง ถ้าหลายจุดมีแฮชตรงกัน ระบบเรียงตามชื่อเครื่องแล้วตามดัชนีตำแหน่งเสมือน แล้วตรวจทีละจุดจนครบ RF หรือครบหนึ่งรอบ หากไม่มีคีย์หรือไม่มีแถวตรงกับตัวกรอง ระบบจะล้างผลการเลือกเครื่อง
+
+แบบจำลองนี้แสดงเพียงลำดับเครื่องสำหรับคีย์ที่เลือกบนวงแหวนปัจจุบัน การเปลี่ยน RF ไม่ย้ายคีย์ ไม่แก้ seed และไม่เพิ่ม RPS ในกราฟ Hot Key ไม่มีการคัดลอกข้อมูลจริงหรือทดสอบการอ่านเมื่อเครื่องล่ม
+
 ## วิธีอ่านผล
 
 มุมของจุดวัดตามเข็มนาฬิกาจากด้านบน ระยะจากศูนย์กลางช่วยแยกจุดเท่านั้น จุดสีส้มย้ายเจ้าของ จุดสีเทาอยู่ที่เดิม ขีดบนวงแหวนระบุตำแหน่งโหนด สีแต่ละช่วงแสดงเจ้าของหลังการเปลี่ยนครั้งล่าสุด จุดจำนวนมากอาจทับกัน ให้อ้างอิงค่าจริงจากตาราง
@@ -90,7 +113,7 @@ RPS เป็นค่าจำลองจากน้ำหนักคีย�
 ## Reproducibility
 
 - The UI supports 1–8 nodes, 0–1,000 keys, 1–32 virtual positions per node in powers of two and an unsigned 32-bit seed. Keep the seed fixed when comparing membership changes.
-- Hash UTF-8 JSON arrays `[seed,"key",id]` and `[seed,"node",node,index]` with FNV-1a and the MurmurHash3 32-bit final mixer. IDs start at key-001. Replica indices start at zero. Point ties use node ID then index. Placement uses lower-bound binary search with wraparound.
+- Hash UTF-8 JSON arrays `[seed,"key",id]` and `[seed,"node",node,index]` with FNV-1a and the MurmurHash3 32-bit final mixer. IDs start at key-001. Virtual position indices start at zero. Point ties use node ID then index. Placement uses lower-bound binary search with wraparound.
 - Physical owners determine moves. Modulo uses the same unsigned key hash modulo list length. Removal preserves survivor order. Adding appends the first unused letter, so re-adding a middle node can change modulo order. The current and previous lists are shown below the bars.
 - Aggregate movement uses all keys. Each directed pair in `result.transfers` counts only changed physical owners, in first-seen order. Pair percentages use moved keys only. Percentages round to one decimal place. Empty samples show no data in the inspector and zero in the aggregate bars. Movement counts use equal-sized keys. The separate RPS simulation weights requests by current primary owner and excludes replication and transfer cost. Neither lower movement nor better balance is guaranteed for every sample. State lasts only for the current page.
 

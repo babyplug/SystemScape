@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { hash, points, owner, compare, traffic } = require('../ring.js');
+const { hash, points, owner, compare, traffic, placement } = require('../ring.js');
 const config = (ids, copies = 1) => ({ nodes: [...ids], copies });
 
 test('fixed UTF-8 hash vectors', () => {
@@ -275,4 +275,55 @@ test('fractional loads stay on current physical machines after removal and addit
       assert.ok(Math.abs(nodes.reduce((sum, row) => sum + row.rps, 0) - 1001) < 1e-9);
     }
   }
+});
+
+test('RF 3 walks A,A,B,A,C and takes only distinct physical owners', () => {
+  const a = config('ABC', 4);
+  const pair = compare(a, a, 119, 1);
+  const original = structuredClone(pair);
+  const plan = placement(pair.ring, pair.keys[0].at, 3);
+  assert.deepEqual(plan.steps.map(s => s.node), [...'AABAC']);
+  assert.deepEqual(plan.steps.map(s => s.skipped), [false, true, false, true, false]);
+  assert.deepEqual(plan.owners, [...'ABC']);
+  assert.equal(plan.shortfall, 0);
+  assert.deepEqual(pair, original);
+});
+
+test('one traversal bounds shortfalls even for an oversized RF', () => {
+  const ring = points(['A', 'B'], 4, 119);
+  for (const rf of [3, 8, Number.MAX_SAFE_INTEGER]) {
+    const plan = placement(ring, 1783951004, rf);
+    assert.deepEqual(plan.owners, ['A', 'B']);
+    assert.equal(plan.shortfall, rf - 2);
+    assert.equal(plan.steps.length, ring.length);
+    assert.equal(new Set(plan.steps.map(s => s.at)).size, ring.length);
+  }
+});
+
+test('placement includes exact positions and wraps at either lookup or traversal', () => {
+  const ring = [...'ABC'].map((node, i) => ({ node, at: (i + 1) * 10 }));
+  for (const [at, expected] of [[20, 'BCA'], [21, 'CAB'], [30, 'CAB'], [31, 'ABC']]) {
+    assert.deepEqual(placement(ring, at, 3).owners, [...expected]);
+    const first = placement(ring, at, 1);
+    assert.deepEqual(first.owners, [owner(ring, at)]);
+    assert.equal(first.steps.length, 1);
+    assert.equal(first.shortfall, 0);
+  }
+});
+
+test('collisions retain distinct machines but skip repeated virtual positions', () => {
+  const real = points(['zhv6bt', '1m0ddpr'], 1, 42);
+  assert.deepEqual(placement(real, 1634864427, 2).owners, ['1m0ddpr', 'zhv6bt']);
+  const ring = [...'AAB'].map((node, i) => ({ node, i, at: 7 }));
+  const plan = placement(ring, 7, 3);
+  assert.deepEqual(plan.owners, ['A', 'B']);
+  assert.deepEqual(plan.steps.map(s => s.skipped), [false, true, false]);
+  assert.equal(plan.shortfall, 1);
+});
+
+test('placement rejects invalid factors and an empty ring', () => {
+  const ring = points(['A'], 1, 0);
+  for (const rf of [0, -1, 1.5, NaN, Infinity, undefined, '3', 2 ** 53])
+    assert.throws(() => placement(ring, 0, rf), RangeError);
+  assert.throws(() => placement([], 0, 1), /empty ring/);
 });

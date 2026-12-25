@@ -49,3 +49,13 @@ Seed 480, ABCD, five keys, 1000 RPS, key-002 hot. The hot key takes 600 and four
 Node 24.24.0 passed node --check app.js and all 20 tests with node --experimental-test-coverage --test tests/ring.test.js. ring.js coverage was 100% lines, 98.59% branches and 100% functions. Tests include every hot key at six virtual node settings, unchanged source data, fractional shares, topology changes, idle nodes, one or zero keys, invalid IDs and rates.
 
 Playwright tests/ui.py passed Chromium 138.0.7204.0 at 1366×900 and touch-emulated 390×844 and 320×680. Verified bar widths, values, mode and key selection, virtual nodes, input validation, example restoration, previous routing and movement checks, and viewport fit. No physical devices or other engines tested. Simulated primary request rates only. Display rounds to three decimal places.
+
+## 2026-12-25 · S06 Replica Placement
+
+Stacked on [PR #5](https://github.com/babyplug/SystemScape/pull/5) at 7868d4633e76dc58bd5c4ecf65b1fc72481664ba. The selected key uses the current ring and the same lower-bound lookup as routing. RF includes the primary. Each position is visited at most once, even if distinct machines share a hash. The Thai panel shows ordered physical owners, skipped positions and any shortfall.
+
+Seed 119, key-001, ABC, four positions per machine and RF 3 visit A,A,B,A,C. Owners are A,B,C after five of twelve positions. Removing C leaves A,B and a shortfall of one after eight of eight positions. README.md includes reproduction steps.
+
+Node 24.24.0 passed node --check app.js, node --check ring.js and all 25 tests with node --experimental-test-coverage --test tests/ring.test.js. ring.js coverage was 100% lines, 98.70% branches and 100% functions. Tests include exact matches, wraparound, repeated positions, colliding hashes, RF 1, oversized and invalid factors, and the one-pass bound.
+
+Playwright tests/ui.py passed Chromium 138.0.7204.0 at 1366×900 and touch-emulated 390×844 and 320×680. Verified the seeded sequence, RF changes, shortfalls, unchanged seed, key coordinates, route, RPS and movement, empty and filtered states, example restoration, and prior S01–S05 checks. Physical devices and other browser engines were not tested. Placement only, with no real copies or availability simulation.

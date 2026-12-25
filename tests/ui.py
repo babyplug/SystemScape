@@ -268,6 +268,58 @@ with sync_playwright() as pw:
         loc("#inputs button").click()
         chart([0]*4, [0]*4)
         assert loc("#hot-key").is_disabled() and "ไม่มีคีย์" in loc("#rates").inner_text()
+        # RF changes only the selected key's placement on the current ring.
+        assert loc("#owners li").count() == 0 and loc("#walk").is_hidden()
+        assert "ไม่มีคีย์" in loc("#replica-status").inner_text()
+        loc("#reset").click()
+        loc('[data-node="D"]').click()
+        loc("#seed").fill("119")
+        loc("#count").fill("1")
+        loc("#inputs button").click()
+        loc("#copies").select_option("4")
+        loc("#mode").select_option("hot")
+        loc("#walk summary").click()
+
+        def placement(expected, steps):
+            assert loc("#owners li").all_inner_texts() == [
+                ("Primary" if i == 0 else f"Replica {i}") + " · " + node
+                for i, node in enumerate(expected)]
+            assert loc("#steps li").count() == steps
+            assert loc("#steps .skipped").count() == steps - len(expected)
+            check_layout()
+
+        placement("ABC", 5)
+        assert [s[0] for s in loc("#steps li").all_inner_texts()] == list("AABAC")
+        assert "ครบตาม RF" in loc("#replica-status").inner_text()
+        if os.getenv("SCREENSHOTS"):
+            loc(".placement").screenshot(path=f"/tmp/placement-{width}.png")
+        def state():
+            return (inputs(), loc("#seed").input_value(), loc("#trace").inner_text(),
+                    loc("#traffic-rows").inner_text(), loc("#movement").inner_text())
+        prior = state()
+        loc("#rf").select_option("1")
+        placement("A", 1)
+        loc("#rf").select_option("8")
+        placement("ABC", 12)
+        assert "ขาด 5 สำเนา" in loc("#replica-status").inner_text()
+        assert state() == prior
+        loc("#rf").select_option("3")
+        loc('[data-node="C"]').click()
+        selected("key-001", "AA")
+        placement("AB", 8)
+        assert "ขาด 1 สำเนา" in loc("#replica-status").inner_text()
+        loc("#filter").select_option("moved")
+        assert not loc("#owners li").count() and loc("#walk").is_hidden()
+        loc("#filter").select_option("all")
+        loc("#example").click()
+        loc("#rf").select_option("2")
+        loc('#keys [data-id="key-40"] button').click()
+        placement("DB", 2)
+        loc('#keys [data-id="key-95"] button').click()
+        placement("AD", 2)
+        loc("#example").click()
+        assert loc("#rf").input_value() == "3"
+        placement("AB", 8)
         assert not errors, errors
         page.close()
         print(f"Chromium {browser.version} {width}x{height} passed")
