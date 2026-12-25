@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { hash, points, owner, compare, traffic, placement } = require('../ring.js');
+const { hash, points, owner, compare, traffic, placement, assignments, availability } = require('../ring.js');
 const config = (ids, copies = 1) => ({ nodes: [...ids], copies });
 
 test('fixed UTF-8 hash vectors', () => {
@@ -326,4 +326,64 @@ test('placement rejects invalid factors and an empty ring', () => {
   for (const rf of [0, -1, 1.5, NaN, Infinity, undefined, '3', 2 ** 53])
     assert.throws(() => placement(ring, 0, rf), RangeError);
   assert.throws(() => placement([], 0, 1), /empty ring/);
+});
+
+test('RF 3, R 2 preserves assignments during outages and restores all reads', () => {
+  const a = config('ABC', 4);
+  const pair = compare(a, a, 119, 5);
+  const fixed = assignments(pair, 3);
+  const snapshot = structuredClone({ pair, fixed });
+  const down = new Set();
+  const read = () => availability(fixed, 2, down);
+  const initial = read();
+  assert.deepEqual(initial.counts, { full: 5, degraded: 0, unavailable: 0 });
+  down.add('A');
+  assert.deepEqual(read().counts, { full: 0, degraded: 5, unavailable: 0 });
+  assert.deepEqual(read().keys.get('key-001').responding, ['B', 'C']);
+  down.add('B');
+  assert.deepEqual(read().counts, { full: 0, degraded: 0, unavailable: 5 });
+  assert.deepEqual(read().keys.get('key-001').responding, ['C']);
+  down.clear();
+  assert.deepEqual(read(), initial);
+  assert.deepEqual({ pair, fixed }, snapshot);
+});
+
+test('a fourth machine cannot replace a failed owner, even for a failed primary', () => {
+  const a = config('ABCD');
+  const fixed = assignments(compare(a, a, 480, 120), 3);
+  const down = new Set('AB');
+  const result = availability(fixed, 2, down);
+  assert.deepEqual(result.counts, { full: 0, degraded: 52, unavailable: 68 });
+  for (const [id, plan] of fixed.plans) {
+    const row = result.keys.get(id);
+    assert.deepEqual(row.responding, plan.owners.filter(node => !down.has(node)));
+    assert.equal(row.status, row.responding.length >= 2 ? 'degraded' : 'unavailable');
+  }
+  const primary = availability(fixed, 2, new Set('D'));
+  assert.deepEqual(primary.keys.get('key-002'), { responding: ['C', 'B'], status: 'degraded' });
+});
+
+test('under-replication never reduces R or counts missing copies as healthy', () => {
+  const a = config('AB', 8);
+  const fixed = assignments(compare(a, a, 119, 1), 3);
+  assert.equal(availability(fixed, 2, new Set()).counts.degraded, 1);
+  assert.equal(availability(fixed, 3, new Set()).counts.unavailable, 1);
+  const b = config('A', 32);
+  const pair = compare(b, b, 119, 1);
+  for (const rf of [1, 3]) {
+    const one = assignments(pair, rf);
+    assert.equal(availability(one, 1, new Set()).keys.get('key-001').status,
+      rf === 1 ? 'full' : 'degraded');
+    assert.equal(availability(one, 1, new Set('A')).counts.unavailable, 1);
+  }
+});
+
+test('empty samples have no reads, and invalid R is rejected even with no keys', () => {
+  const a = config('ABC');
+  const fixed = assignments(compare(a, a, 0, 0), 3);
+  const result = availability(fixed, 2, new Set('ABC'));
+  assert.deepEqual(result.counts, { full: 0, degraded: 0, unavailable: 0 });
+  assert.equal(result.keys.size, 0);
+  for (const r of [0, -1, 1.5, 4, NaN, Infinity, '2', undefined])
+    assert.throws(() => availability(fixed, r, new Set()), RangeError);
 });

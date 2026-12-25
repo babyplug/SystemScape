@@ -320,6 +320,84 @@ with sync_playwright() as pw:
         loc("#example").click()
         assert loc("#rf").input_value() == "3"
         placement("AB", 8)
+        # Liveness changes preserve physical membership and the selected route.
+        def toggle(node):
+            button = loc(f'[data-machine="{node}"]')
+            button.tap() if mobile else button.click()
+
+        def counts(full, degraded, unavailable):
+            assert [int(loc("#"+name).inner_text()) for name in
+                    ["full", "degraded", "unavailable"]] == [full, degraded, unavailable]
+            check_layout()
+
+        loc("#reset").click()
+        counts(120, 0, 0)
+        selected("key-002", "CD")
+        toggle("A")
+        counts(27, 93, 0)
+        toggle("B")
+        counts(0, 52, 68)
+        loc("#filter").select_option("unavailable")
+        assert len(routes()) == 68
+        assert "อ่านไม่ได้" in loc("#read-key").inner_text()
+        loc("#filter").select_option("degraded")
+        assert len(routes()) == 52
+        loc("#reset").click()
+        loc('[data-node="D"]').click()
+        loc("#seed").fill("119")
+        loc("#count").fill("5")
+        loc("#inputs button").click()
+        loc("#copies").select_option("4")
+        counts(5, 0, 0)
+        assert loc("#required").input_value() == "2"
+        initial = state(), loc(".reads").inner_text(), loc("#owners").inner_text()
+        toggle("A")
+        counts(0, 5, 0)
+        assert "ตอบ 2/3 เครื่อง (B, C)" in loc("#read-key").inner_text()
+        toggle("B")
+        counts(0, 0, 5)
+        assert state() == initial[0] and loc("#owners").inner_text() == initial[2]
+        assert "ตอบ 1/3 เครื่อง (C)" in loc("#read-key").inner_text()
+        if os.getenv("SCREENSHOTS"):
+            loc(".reads").screenshot(path=f"/tmp/reads-{width}.png")
+        toggle("B")
+        toggle("A")
+        assert (state(), loc(".reads").inner_text(), loc("#owners").inner_text()) == initial
+        loc("#filter").select_option("full")
+        toggle("C")
+        counts(0, 5, 0)
+        assert not routes() and not loc("#owners li").count()
+        assert "ตัวกรอง" in loc("#read-key").inner_text()
+        loc("#required").select_option("3")
+        counts(0, 0, 5)
+        loc("#example").click()
+        loc("#required").select_option("1")
+        loc("#example").click()
+        assert loc("#required").input_value() == "3"
+        assert loc('[data-machine="C"]').get_attribute("aria-pressed") == "false"
+        toggle("C")
+        assert len(routes()) == 5 and "key-001" in loc("#read-key").inner_text()
+        loc("#filter").select_option("all")
+        loc('[data-node="C"]').click()
+        counts(0, 0, 5)
+        loc("#required").select_option("2")
+        counts(0, 5, 0)
+        loc('[data-node="B"]').click()
+        counts(0, 0, 5)
+        loc("#rf").select_option("1")
+        assert loc("#required option").all_inner_texts() == ["1"]
+        counts(5, 0, 0)
+        toggle("A")
+        counts(0, 0, 5)
+        loc("#count").fill("0")
+        loc("#inputs button").click()
+        counts(0, 0, 0)
+        assert "ไม่มีคีย์" in loc("#read-total").inner_text()
+        assert not loc("#read-key").inner_text()
+        loc("#reset").click()
+        counts(120, 0, 0)
+        assert loc("#filter").input_value() == "all"
+        assert loc('#machines [aria-pressed="true"]').count() == 4
         assert not errors, errors
         page.close()
         print(f"Chromium {browser.version} {width}x{height} passed")

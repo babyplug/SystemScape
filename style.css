@@ -640,3 +640,53 @@ footer {
 #steps .skipped {
   color: #9a4418;
 }
+
+.reads {
+  margin-top: 16px;
+  font-size: 14px;
+}
+.reads .top,
+#machines {
+  flex-wrap: wrap;
+}
+#machines {
+  display: flex;
+  gap: 8px;
+  margin: 14px 0;
+}
+#machines [aria-pressed="true"] {
+  background: #e6f5f1;
+  color: #12594e;
+}
+#machines [aria-pressed="false"] {
+  background: #ffe9e7;
+  color: #922823;
+  border-color: #d98580;
+}
+.read-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+.read-counts div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #eff8f4;
+}
+.read-counts div:nth-child(2) {
+  background: #fff1d8;
+}
+.read-counts div:last-child {
+  background: #ffe9e7;
+}
+.read-counts b {
+  font-size: 20px;
+}
+#read-key {
+  font-weight: 650;
+  color: #143d40;
+}

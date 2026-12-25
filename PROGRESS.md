@@ -59,3 +59,13 @@ Seed 119, key-001, ABC, four positions per machine and RF 3 visit A,A,B,A,C. Own
 Node 24.24.0 passed node --check app.js, node --check ring.js and all 25 tests with node --experimental-test-coverage --test tests/ring.test.js. ring.js coverage was 100% lines, 98.70% branches and 100% functions. Tests include exact matches, wraparound, repeated positions, colliding hashes, RF 1, oversized and invalid factors, and the one-pass bound.
 
 Playwright tests/ui.py passed Chromium 138.0.7204.0 at 1366×900 and touch-emulated 390×844 and 320×680. Verified the seeded sequence, RF changes, shortfalls, unchanged seed, key coordinates, route, RPS and movement, empty and filtered states, example restoration, and prior S01–S05 checks. Physical devices and other browser engines were not tested. Placement only, with no real copies or availability simulation.
+
+## 2026-12-25 · S07 Node Failure & Read Availability
+
+Stacked on [PR #6](https://github.com/babyplug/SystemScape/pull/6) at 44d31406bf49f2b49311f25a9b1402ec94eeb64c. Each key uses its S06 placement. Machine toggles and R changes only evaluate the fixed owners. Counts cover the entire key set while route filters select full, degraded or unavailable keys. Membership changes still use the existing ring controls.
+
+At seed 119, ABC, four virtual positions each, five keys, RF 3 and R 2, the full/degraded/unavailable totals were 5/0/0 initially, 0/5/0 with A down, 0/0/5 with A and B down, then 5/0/0 after restoration. The original owners, selected route, key positions, movement summary and simulated primary load were preserved. With the default four machines and 120 keys, taking A and B down left 52 degraded and 68 unavailable.
+
+Node 24.24.0 passed node --check app.js, node --check ring.js and all 29 tests with node --experimental-test-coverage --test tests/ring.test.js. ring.js coverage was 100% lines, 98.85% branches and 100% functions. Tests include no replacement of failed owners, restoration, insufficient machines, invalid R, one machine and empty samples.
+
+Playwright tests/ui.py passed on Chromium 138.0.7204.0 at 1366×900 and touch-emulated 390×844 and 320×680. Verified toggles, thresholds, matched and empty filters, selected responses, RF reduction, example and reset handling, zero keys, viewport fit and S01–S06 regression checks. No physical device or cross-engine tests. The model counts responses only and does not check freshness, consistency, repair or redistribution.

@@ -119,6 +119,26 @@
           ข้าม Virtual node ของเครื่องที่เลือกแล้ว เพราะถ้าเครื่องนั้นเสีย จะเข้าถึงสำเนาทุกชุดบนเครื่องนั้นไม่ได้
           แบบจำลองนี้แสดงตำแหน่งเท่านั้น ไม่มีการคัดลอกข้อมูลจริง</p>
       </section>
+      <section class="panel reads">
+        <div class="top">
+          <h2>จำลองเครื่องล่มและการอ่าน</h2>
+          <label>จำนวนคำตอบที่ต้องการ (R) <select id="required"></select></label>
+        </div>
+        <p>กดชื่อเครื่องเพื่อปิดหรือเปิดชั่วคราว ตำแหน่งสำเนายังคงเดิม การลบโหนดด้วย × จะเปลี่ยนวงแหวน</p>
+        <div id="machines" role="group" aria-label="สถานะเครื่องจำลอง"></div>
+        <div role="status" aria-atomic="true">
+          <strong id="read-total"></strong>
+          <div class="read-counts">
+            <div>อ่านได้ครบทุกสำเนา <b id="full"></b></div>
+            <div>อ่านได้แต่สำเนาไม่ครบ <b id="degraded"></b></div>
+            <div>อ่านไม่ได้ <b id="unavailable"></b></div>
+          </div>
+          <p id="read-key"></p>
+        </div>
+        <p>อ่านได้เมื่อเครื่องที่ถือสำเนาตอบอย่างน้อย R เครื่อง ถ้าตอบน้อยกว่า RF แต่ถึง R จะยังอ่านได้
+          เลือกดูแต่ละกลุ่มในตัวกรองเส้นทางคีย์ด้านล่าง</p>
+        <p>แบบจำลองนี้ไม่ย้ายสำเนาหรือกระจายโหลดใหม่ และไม่ตรวจความสดหรือความสอดคล้องของข้อมูล</p>
+      </section>
       <section class="panel traffic">
         <h2>จำนวนคีย์กับโหลดคำขอต่อเครื่อง</h2>
         <p>RPS คือจำนวนคำขอต่อวินาที ตัวเลขนี้เป็นการจำลอง ไม่ใช่ข้อมูลจากระบบจริง</p>
@@ -151,6 +171,9 @@
               <option value="all">ทุกคีย์</option>
               <option value="moved">เฉพาะที่ย้าย</option>
               <option value="same">เฉพาะที่อยู่เดิม</option>
+              <option value="full">อ่านได้ครบทุกสำเนา</option>
+              <option value="degraded">อ่านได้แต่สำเนาไม่ครบ</option>
+              <option value="unavailable">อ่านไม่ได้</option>
             </select></label
           >
         </div>
