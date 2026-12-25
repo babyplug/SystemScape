@@ -39,3 +39,13 @@ Parent [PR #3](https://github.com/babyplug/SystemScape/pull/3) at ed256568164d92
 Seed 808, ABC, four keys and 1 → 8 virtual nodes per machine produced A → A, A → B, B → B, B → C. Two of four moved (50%). Each moved pair accounted for one of two moves. Verified both filters, selection and matching old/new SVG owners for all four rows, unchanged topology (0/4), no data, and C → D then D → C (27/120, one pair covering 100% of moves).
 
 Node 24.24.0 passed node --check app.js and all 17 tests via node --experimental-test-coverage --test tests/ring.test.js. ring.js coverage was 100% lines, 97.87% branches and 100% functions. Playwright tests/ui.py passed in Chromium 138.0.7204.0 at 1366×900 and touch-emulated 390×844 and 320×680, including viewport overflow checks. Physical devices and other engines were not tested. See README.md for reproduction.
+
+## 2026-12-25 · S05 Hot Key Simulator
+
+Stacked on [PR #4](https://github.com/babyplug/SystemScape/pull/4) at a357bceef5fdde17552ea93273583efe42e6a14d. Added equal and 60% hot-key modes with a selectable key and total RPS. Paired bars use all current physical owners, independent of route filters. Rate changes leave the ring and route selection intact.
+
+Seed 480, ABCD, five keys, 1000 RPS, key-002 hot. The hot key takes 600 and four others take 100 each. With one virtual node per machine, A/B/C/D receive 0/200/100/700 RPS. At two they receive 700/200/0/100. Both total 1000. README.md includes the Thai exercise.
+
+Node 24.24.0 passed node --check app.js and all 20 tests with node --experimental-test-coverage --test tests/ring.test.js. ring.js coverage was 100% lines, 98.59% branches and 100% functions. Tests include every hot key at six virtual node settings, unchanged source data, fractional shares, topology changes, idle nodes, one or zero keys, invalid IDs and rates.
+
+Playwright tests/ui.py passed Chromium 138.0.7204.0 at 1366×900 and touch-emulated 390×844 and 320×680. Verified bar widths, values, mode and key selection, virtual nodes, input validation, example restoration, previous routing and movement checks, and viewport fit. No physical devices or other engines tested. Simulated primary request rates only. Display rounds to three decimal places.

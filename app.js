@@ -100,11 +100,50 @@ function transition(before, after, action) {
   present(Ring.compare(before, after, seed, count), action);
 }
 
-function present(pair, action) {
+const formatRate = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
+
+function renderTraffic() {
+  const hot = $('mode').value === 'hot' && count > 0;
+  $('hot-key').disabled = !hot;
+  const total = $('rps').valueAsNumber;
+  const rows = $('traffic-rows');
+  rows.replaceChildren();
+  if (!$('rps').validity.valid) {
+    $('rates').textContent = 'กรอก RPS เป็นจำนวนเต็มตั้งแต่ 0 ถึง 1,000,000,000';
+    return;
+  }
+  const id = hot ? $('hot-key').value : null;
+  const load = Ring.traffic(result, total, id);
+  const fmt = (n) => formatRate.format(n);
+  const split = !hot
+    ? `คีย์ละ ${fmt(load.regularRate)} RPS`
+    : count === 1
+      ? `${id} รับทั้งหมด`
+      : `${id} รับ ${fmt(load.hotRate)} RPS · อีก ${count - 1} คีย์รับคีย์ละ ${fmt(load.regularRate)} RPS`;
+  $('rates').textContent = count
+    ? `รวม ${fmt(load.assigned)} RPS · ${split}`
+    : 'ไม่มีคีย์ · แจกจ่ายได้ 0 RPS';
+  const meter = (value, sum) =>
+    `<div>${fmt(value)}<div class="bar"><div style="width:${sum ? 100 * value / sum : 0}%"></div></div></div>`;
+  for (const { node, keys, rps, hasHot } of load.nodes) {
+    const row = document.createElement('div');
+    row.className = 'traffic-row';
+    row.innerHTML = `<strong>${node}${hasHot ? '<small>Hot</small>' : ''}</strong>` +
+      meter(keys, count) + meter(rps, total);
+    rows.append(row);
+  }
+}
+
+$('mode').onchange = $('hot-key').onchange = $('rps').oninput = renderTraffic;
+
+function present(pair, action, hotId = $('hot-key').value) {
   result = pair;
   const { before, after } = result;
   current = after;
   count = result.keys.length;
+  $('hot-key').replaceChildren(...result.keys.map(({ id }) => new Option(id, id)));
+  if (result.keys.some((key) => key.id === hotId)) $('hot-key').value = hotId;
+  renderTraffic();
   $('change').textContent = action;
   $('hashLabel').textContent = saved ? 'ตำแหน่ง' : 'Hash (hex)';
   $('example').setAttribute('aria-pressed', String(!!saved));
@@ -174,6 +213,9 @@ function reset() {
   saved = null;
   selected = 'key-002';
   $('inputs').reset();
+  $('mode').value = 'equal';
+  $('rps').value = $('rps').defaultValue;
+  $('hot-key').replaceChildren();
   $('filter').value = 'all';
   seed = 480;
   count = 120;
@@ -223,9 +265,14 @@ $('example').onclick = () => {
     saved = null;
     selected = original.selected;
     $('filter').value = original.filter;
-    present(original.pair, original.action);
+    $('mode').value = original.mode;
+    $('rps').value = original.rps;
+    present(original.pair, original.action, original.hotId);
   } else {
-    saved = { pair: result, action: $('change').textContent, selected, filter: $('filter').value };
+    saved = {
+      pair: result, action: $('change').textContent, selected, filter: $('filter').value,
+      mode: $('mode').value, rps: $('rps').value, hotId: $('hot-key').value,
+    };
     selected = 'key-25';
     $('filter').value = 'all';
     present(Ring.workedExample(), 'เพิ่ม D ที่ 40');

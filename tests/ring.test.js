@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { hash, points, owner, compare } = require('../ring.js');
+const { hash, points, owner, compare, traffic } = require('../ring.js');
 const config = (ids, copies = 1) => ({ nodes: [...ids], copies });
 
 test('fixed UTF-8 hash vectors', () => {
@@ -222,6 +222,57 @@ test('group repeated moves by directed owner pair across addition and removal', 
     for (const { from, to, count } of transfers) {
       assert.notEqual(from, to);
       assert.equal(count, keys.filter(k => k.from === from && k.to === to).length);
+    }
+  }
+});
+
+test('five keys at 1000 RPS keep their weights as ownership changes', () => {
+  const base = config('ABCD');
+  for (const copies of [1, 2, 4, 8, 16, 32]) {
+    const pair = compare(base, config('ABCD', copies), 480, 5);
+    const original = structuredClone(pair);
+    const equal = traffic(pair, 1000);
+    assert.equal(equal.regularRate, 200);
+    for (const row of equal.nodes) assert.equal(row.rps, row.keys * 200);
+    for (const key of pair.keys) {
+      const load = traffic(pair, 1000, key.id);
+      assert.equal(load.hotRate, 600);
+      assert.equal(load.regularRate, 100);
+      assert.equal(load.nodes.reduce((sum, row) => sum + row.rps, 0), 1000);
+      for (const row of load.nodes) {
+        assert.equal(row.hasHot, key.to === row.node);
+        const expected = pair.keys.filter(k => k.to === row.node)
+          .reduce((sum, k) => sum + (k.id === key.id ? 600 : 100), 0);
+        assert.equal(row.rps, expected);
+      }
+    }
+    assert.deepEqual(pair, original);
+  }
+});
+
+test('traffic handles empty rings of keys, one key, zero rate and rejected input', () => {
+  const a = config('ABC');
+  const empty = compare(a, a, 480, 0);
+  assert.equal(traffic(empty, 1000).assigned, 0);
+  assert.ok(traffic(empty, 1000).nodes.every(row => row.rps === 0));
+  const one = compare(a, a, 480, 1);
+  for (const id of [null, 'key-001']) {
+    const rows = traffic(one, 1000, id).nodes;
+    assert.deepEqual(rows.map(row => row.rps), rows.map(row => row.keys * 1000));
+    assert.ok(traffic(one, 0, id).nodes.every(row => row.rps === 0));
+  }
+  for (const rate of [-1, 0.5, NaN, Infinity, '1000', 1e9 + 1])
+    assert.throws(() => traffic(one, rate), RangeError);
+  assert.throws(() => traffic(one, 1000, 'unknown'), RangeError);
+});
+
+test('fractional loads stay on current physical machines after removal and addition', () => {
+  for (const names of ['AB', 'ABCD']) {
+    const pair = compare(config('ABC'), config(names, 4), 42, 120);
+    for (const id of [null, 'key-045']) {
+      const { nodes } = traffic(pair, 1001, id);
+      assert.deepEqual(nodes.map(row => row.node), [...names]);
+      assert.ok(Math.abs(nodes.reduce((sum, row) => sum + row.rps, 0) - 1001) < 1e-9);
     }
   }
 });

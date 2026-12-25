@@ -133,6 +133,26 @@ const Ring = (() => {
     };
   }
 
-  return { hash, points, owner, compare, route, workedExample };
+  // Aggregate by current physical owner, including idle machines. Keep fractional
+  // rates until display so rounding individual keys cannot change a node's load.
+  function traffic(pair, total, hotId = null) {
+    if (!Number.isSafeInteger(total) || total < 0 || total > 1e9)
+      throw new RangeError('invalid RPS');
+    const n = pair.keys.length;
+    const hot = hotId === null ? null : pair.keys.find((key) => key.id === hotId);
+    if (hot === undefined) throw new RangeError('unknown hot key');
+    const hotRate = hot ? (n === 1 ? total : total * 0.6) : 0;
+    const others = hot ? n - 1 : n;
+    const regularRate = others ? (total - hotRate) / others : 0;
+    const nodes = pair.after.nodes.map((node) => {
+      const keys = pair.distribution.get(node).after;
+      const hasHot = hot?.to === node;
+      const rps = hasHot ? hotRate + (keys - 1) * regularRate : keys * regularRate;
+      return { node, keys, rps, hasHot };
+    });
+    return { nodes, hotRate, regularRate, assigned: n ? total : 0 };
+  }
+
+  return { hash, points, owner, compare, route, workedExample, traffic };
 })();
 if (typeof module !== 'undefined') module.exports = Ring;

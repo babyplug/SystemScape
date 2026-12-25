@@ -38,6 +38,27 @@
 
 ค่าเฉลี่ยรอบนี้คือ 120 ÷ 4 = 30 คีย์ต่อเครื่อง แต่ละฝั่งนับเฉพาะเครื่องที่มีอยู่ในฝั่งนั้น รวมเครื่องที่รับศูนย์คีย์ ถ้าไม่มีคีย์เลยจะแสดงขีดแทนอัตราส่วน คำนวณก่อนปัดเศษ ตัวเลขวัดจำนวนคีย์โดยให้ทุกคีย์มีน้ำหนักเท่ากัน ไม่ได้วัดปริมาณคำขอจริง ผลขึ้นกับ seed และชุดคีย์ การเพิ่มตำแหน่งจึงอาจทำให้โหลดสูงสุดเพิ่มขึ้นได้
 
+## ทดลอง Hot Key ด้วย 5 คีย์
+
+ถ้า B กับ D ถือเครื่องละ 2 คีย์ ทั้งสองเครื่องจะรับคำขอเท่ากันเสมอไหม?
+
+1. กด “คืนค่าตัวอย่าง” คง Seed 480 และ Virtual nodes ต่อโหนด 1 ตั้งจำนวนคีย์เป็น 5 แล้วกด “ใช้ชุดคีย์นี้”
+2. ดูกราฟคู่ “จำนวนคีย์กับโหลดคำขอต่อเครื่อง” ตั้ง RPS รวมเป็น 1000 เลือก “ทุกคีย์เท่ากัน” แต่ละคีย์รับ 200 คำขอต่อวินาที
+3. เลือก “Hot Key 60%” และ key-002 คีย์นี้รับ 600 RPS อีก 400 RPS แบ่งให้ 4 คีย์เท่ากัน คีย์ละ 100 RPS
+4. เปลี่ยน Virtual nodes ต่อโหนดเป็น 2 โดยไม่สร้างชุดคีย์ใหม่ ดูว่าเครื่องใดรับโหลดของ key-002 แทน D
+
+| โหนด | จำนวนคีย์ที่ 1 ตำแหน่ง | RPS เท่ากัน | RPS เมื่อมี Hot Key | จำนวนคีย์ที่ 2 ตำแหน่ง | RPS เมื่อมี Hot Key |
+|---|---:|---:|---:|---:|---:|
+| A | 0 | 0 | 0 | 2 | 700 |
+| B | 2 | 400 | 200 | 2 | 200 |
+| C | 1 | 200 | 100 | 0 | 0 |
+| D | 2 | 400 | 700 | 1 | 100 |
+| รวม | 5 | 1,000 | 1,000 | 5 | 1,000 |
+
+D รับ 700 RPS เพราะถือทั้ง key-002 และคีย์ปกติอีกตัว เมื่อเจ้าของเปลี่ยนไป A โหลดก็ย้ายตาม กราฟสีเขียวแสดงส่วนแบ่งคีย์ สีม่วงแสดงส่วนแบ่งคำขอ แต่ละคอลัมน์เทียบกับยอดรวมของตัวเอง ระบบใช้เจ้าของปัจจุบันของทุกคีย์ แม้ตารางเส้นทางจะกรองบางแถวออก การเลือก Hot Key แยกจากการเลือกคีย์เพื่อดูเส้นทาง
+
+RPS เป็นค่าจำลองจากน้ำหนักคีย์ ไม่ได้วัดทราฟฟิกจริงหรือทำนายความสามารถของเครื่อง รับค่าเต็ม 0 ถึง 1,000,000,000 RPS ถ้าเหลือคีย์เดียวจะรับทั้งหมด ถ้าไม่มีคีย์จะแจกจ่ายได้ 0 RPS เมื่อสร้างชุดใหม่ที่ไม่มี Hot Key เดิม ระบบเลือกคีย์แรกถ้ามี คำนวณก่อนปัดเศษและแสดงทศนิยมไม่เกิน 3 ตำแหน่ง ผลรวมตัวเลขที่แสดงจึงอาจคลาดเคลื่อนเล็กน้อย
+
 ## เลือกคีย์และดูเส้นทาง
 
 คลิกหรือแตะจุดบนวงแหวนหรือแถวในตาราง ใช้ Tab เพื่อไปยังคีย์ที่เลือก แล้วใช้ลูกศรเลื่อนไปตามลำดับคีย์ที่ผ่านตัวกรอง กด Home หรือ End เพื่อไปที่คีย์แรกหรือสุดท้าย กด Enter หรือ Space เพื่อยืนยัน เลือก “ดูบนวงแหวน” จากตารางเพื่อย้ายโฟกัสกลับไปยังจุดนั้น
@@ -71,7 +92,7 @@
 - The UI supports 1–8 nodes, 0–1,000 keys, 1–32 virtual positions per node in powers of two and an unsigned 32-bit seed. Keep the seed fixed when comparing membership changes.
 - Hash UTF-8 JSON arrays `[seed,"key",id]` and `[seed,"node",node,index]` with FNV-1a and the MurmurHash3 32-bit final mixer. IDs start at key-001. Replica indices start at zero. Point ties use node ID then index. Placement uses lower-bound binary search with wraparound.
 - Physical owners determine moves. Modulo uses the same unsigned key hash modulo list length. Removal preserves survivor order. Adding appends the first unused letter, so re-adding a middle node can change modulo order. The current and previous lists are shown below the bars.
-- Aggregate movement uses all keys. Each directed pair in `result.transfers` counts only changed physical owners, in first-seen order. Pair percentages use moved keys only. Percentages round to one decimal place. Empty samples show no data in the inspector and zero in the aggregate bars. Counts model equal-sized keys, not traffic, replication or transfer cost. Neither lower movement nor better balance is guaranteed for every sample. State lasts only for the current page.
+- Aggregate movement uses all keys. Each directed pair in `result.transfers` counts only changed physical owners, in first-seen order. Pair percentages use moved keys only. Percentages round to one decimal place. Empty samples show no data in the inspector and zero in the aggregate bars. Movement counts use equal-sized keys. The separate RPS simulation weights requests by current primary owner and excludes replication and transfer cost. Neither lower movement nor better balance is guaranteed for every sample. State lasts only for the current page.
 
 ## Tests
 

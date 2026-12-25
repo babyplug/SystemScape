@@ -97,6 +97,29 @@
           </section>
         </div>
       </div>
+      <section class="panel traffic">
+        <h2>จำนวนคีย์กับโหลดคำขอต่อเครื่อง</h2>
+        <p>RPS คือจำนวนคำขอต่อวินาที ตัวเลขนี้เป็นการจำลอง ไม่ใช่ข้อมูลจากระบบจริง</p>
+        <div class="traffic-controls">
+          <label>รูปแบบโหลด
+            <select id="mode">
+              <option value="equal">ทุกคีย์เท่ากัน</option>
+              <option value="hot">Hot Key 60%</option>
+            </select>
+          </label>
+          <label>RPS รวม
+            <input id="rps" type="number" value="1000" min="0" max="1000000000"
+                   step="1" required aria-describedby="rates" />
+          </label>
+          <label>Hot Key <select id="hot-key"></select></label>
+        </div>
+        <div id="rates" role="status"></div>
+        <div class="traffic-row"><strong>โหนด</strong><strong>จำนวนคีย์</strong><strong>RPS จำลอง</strong></div>
+        <div id="traffic-rows"></div>
+        <p>แท่งแต่ละคอลัมน์แสดงสัดส่วนจากยอดรวมของคอลัมน์นั้นบนวงแหวนปัจจุบัน
+          แม้จำนวนคีย์ใกล้กัน เครื่องที่ถือ Hot Key อาจรับคำขอมากกว่าเครื่องอื่น
+          Virtual nodes ย้ายเจ้าของคีย์ได้ แต่ไม่แบ่งคำขอของคีย์เดียวไปหลายเครื่อง</p>
+      </section>
       <section class="panel details">
         <div class="top">
           <h2>เส้นทางคีย์ <span id="total"></span></h2>
