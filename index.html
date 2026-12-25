@@ -162,6 +162,31 @@
           แม้จำนวนคีย์ใกล้กัน เครื่องที่ถือ Hot Key อาจรับคำขอมากกว่าเครื่องอื่น
           Virtual nodes ย้ายเจ้าของคีย์ได้ แต่ไม่แบ่งคำขอของคีย์เดียวไปหลายเครื่อง</p>
       </section>
+      <section class="panel budget" aria-labelledby="budget-heading">
+        <h2 id="budget-heading">ปริมาณข้อมูลและเวลาขั้นต่ำในการย้ายชาร์ด</h2>
+        <p>นับเฉพาะคีย์ที่เปลี่ยนเครื่อง Primary ทั้งชุด ใช้ขนาดเท่ากันทุกคีย์และแบ่งแบนด์วิดท์รวมกันทุกเส้นทาง</p>
+        <div class="budget-controls">
+          <label>ขนาดต่อคีย์ (MiB)
+            <input type="number" id="size-mib" step="any" required value="4" aria-describedby="budget-note budget-result" />
+          </label>
+          <label>แบนด์วิดท์รวม (MiB/s)
+            <input type="number" id="bandwidth" step="any" required value="100" aria-describedby="budget-note budget-result" />
+          </label>
+        </div>
+        <p id="budget-note">กรอกค่ามากกว่า 0 ใช้ทศนิยมได้ · เวลาขั้นต่ำ = ปริมาณข้อมูลรวม ÷ แบนด์วิดท์รวม</p>
+        <p id="budget-result" role="status" aria-atomic="true"></p>
+        <table id="budget-table" hidden>
+          <caption>การย้าย Primary แยกตามต้นทางและปลายทาง</caption>
+          <thead>
+            <tr><th scope="col">เส้นทาง</th><th scope="col">คีย์</th><th scope="col">MiB</th><th scope="col">วินาที</th></tr>
+          </thead>
+          <tbody id="budget-pairs"></tbody>
+          <tfoot id="budget-total"></tfoot>
+        </table>
+        <p>เวลารายคู่คือส่วนของเวลารวมเมื่อใช้แบนด์วิดท์เต็มที่ทีละคู่
+          ตัวเลขนี้ไม่รวมการย้ายสำเนาอื่น การเขียนระหว่างย้าย ค่าใช้จ่ายของระบบและเครือข่าย
+          หรือความต่างของขนาดข้อมูลแต่ละคีย์ ไม่มีการส่งข้อมูลจริง</p>
+      </section>
       <section class="panel details">
         <div class="top">
           <h2>เส้นทางคีย์ <span id="total"></span></h2>

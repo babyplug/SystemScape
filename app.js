@@ -97,6 +97,56 @@ function table() {
   selectKey(selected);
 }
 
+const budgetNumber = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 9 });
+
+function renderBudget() {
+  const size = $('size-mib');
+  const link = $('bandwidth');
+  const summary = $('budget-result');
+  const table = $('budget-table');
+  table.hidden = true;
+  $('budget-pairs').replaceChildren();
+  $('budget-total').replaceChildren();
+  const errors = [];
+  for (const [input, label] of [[size, 'ขนาดต่อคีย์'], [link, 'แบนด์วิดท์รวม']]) {
+    const n = input.valueAsNumber;
+    const invalid = !Number.isFinite(n) || n <= 0 || n > Number.MAX_SAFE_INTEGER;
+    input.setAttribute('aria-invalid', String(invalid));
+    if (invalid) errors.push(label);
+  }
+  if (errors.length) {
+    summary.textContent = errors.join(' และ ') + ' ต้องมากกว่า 0 และไม่เกิน 9,007,199,254,740,991';
+    return;
+  }
+  let budget;
+  try {
+    budget = Ring.migrationBudget(result.transfers, size.valueAsNumber, link.valueAsNumber);
+  } catch (err) {
+    if (!(err instanceof RangeError)) throw err;
+    summary.textContent = 'ผลลัพธ์อยู่นอกช่วงที่คำนวณได้ กรุณาปรับขนาดหรือแบนด์วิดท์';
+    return;
+  }
+  const fmt = (n) => n > 0 && n < 0.000001 ? n.toExponential(4) : budgetNumber.format(n);
+  const { total, pairs } = budget;
+  const action = !count ? 'ไม่มีคีย์ในชุดนี้' : total.count ? `ย้าย ${total.count} คีย์` : 'ไม่มีคีย์ย้าย';
+  summary.textContent = `${action} · ${fmt(total.mib)} MiB · ขั้นต่ำ ${fmt(total.seconds)} วินาที`;
+  if (!total.count) return;
+
+  function addRow(section, name, cost) {
+    const row = section.insertRow();
+    const heading = document.createElement('th');
+    heading.scope = 'row';
+    heading.textContent = name;
+    row.append(heading);
+    for (const n of [cost.count, cost.mib, cost.seconds]) row.insertCell().textContent = fmt(n);
+  }
+  for (const pair of pairs) addRow($('budget-pairs'), `${pair.from} → ${pair.to}`, pair);
+  addRow($('budget-total'), 'รวม', total);
+  table.hidden = false;
+}
+
+$('size-mib').oninput = $('bandwidth').oninput = renderBudget;
+
 function transition(before, after, action, required) {
   present(Ring.compare(before, after, seed, count), action, undefined, required);
 }
@@ -177,6 +227,7 @@ function present(pair, action, hotId = $('hot-key').value, required = Number($('
       return item;
     }),
   );
+  renderBudget();
   $('moved').textContent = moved;
   $('stayed').textContent = stayed;
   $('add').disabled = !!saved || after.nodes.length === 8;
@@ -216,6 +267,8 @@ function reset() {
   down = new Set();
   selected = 'key-002';
   $('inputs').reset();
+  $('size-mib').value = $('size-mib').defaultValue;
+  $('bandwidth').value = $('bandwidth').defaultValue;
   $('rf').value = '3';
   $('walk').open = false;
   $('mode').value = 'equal';
@@ -274,11 +327,14 @@ $('example').onclick = () => {
     $('rf').value = original.rf;
     $('mode').value = original.mode;
     $('rps').value = original.rps;
+    $('size-mib').value = original.size;
+    $('bandwidth').value = original.bandwidth;
     down = original.down;
     present(original.pair, original.action, original.hotId, original.required);
   } else {
     saved = {
       pair: result, action: $('change').textContent, selected, filter: $('filter').value,
+      size: $('size-mib').value, bandwidth: $('bandwidth').value,
       down, required: Number($('required').value),
       rf: $('rf').value, mode: $('mode').value, rps: $('rps').value, hotId: $('hot-key').value,
     };

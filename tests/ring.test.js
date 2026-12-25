@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { hash, points, owner, compare, traffic, placement, assignments, availability } = require('../ring.js');
+const { hash, points, owner, compare, traffic, placement, assignments, availability, migrationBudget } = require('../ring.js');
 const config = (ids, copies = 1) => ({ nodes: [...ids], copies });
 
 test('fixed UTF-8 hash vectors', () => {
@@ -386,4 +386,50 @@ test('empty samples have no reads, and invalid R is rejected even with no keys',
   assert.equal(result.keys.size, 0);
   for (const r of [0, -1, 1.5, 4, NaN, Infinity, '2', undefined])
     assert.throws(() => availability(fixed, r, new Set()), RangeError);
+});
+
+test('seed 204 budgets 250 primary moves over three directed pairs at shared bandwidth', () => {
+  const pair = compare(config('ABCD'), config('ABCD', 2), 204, 500);
+  const original = structuredClone(pair);
+  const budget = migrationBudget(pair.transfers, 4, 100);
+  assert.deepEqual(budget.total, { count: 250, mib: 1000, seconds: 10 });
+  assert.deepEqual(budget.pairs, [
+    { from: 'B', to: 'D', count: 75, mib: 300, seconds: 3 },
+    { from: 'A', to: 'C', count: 135, mib: 540, seconds: 5.4 },
+    { from: 'C', to: 'B', count: 40, mib: 160, seconds: 1.6 },
+  ]);
+  assert.equal(budget.total.count, pair.moved);
+  assert.deepEqual(pair, original);
+});
+
+test('budget follows reversed transfers and accepts fractional MiB and MiB/s', () => {
+  const a = config('ABC'), b = config('ABCD');
+  for (const [before, after, from, to] of [[a, b, 'C', 'D'], [b, a, 'D', 'C']]) {
+    const pair = compare(before, after, 480, 120);
+    const budget = migrationBudget(pair.transfers, 0.5, 2.5);
+    assert.deepEqual(budget.pairs, [{ from, to, count: 27, mib: 13.5, seconds: 5.4 }]);
+    assert.equal(budget.total.mib, 13.5);
+  }
+});
+
+test('zero keys and unchanged topology both require zero volume and time', () => {
+  const a = config('ABC');
+  for (const pair of [compare(a, config('ABCD'), 480, 0), compare(a, a, 480, 120)]) {
+    assert.deepEqual(migrationBudget(pair.transfers, 4, 100), {
+      total: { count: 0, mib: 0, seconds: 0 }, pairs: [],
+    });
+  }
+});
+
+test('reject invalid sizes, bandwidth, counts, overflow and time underflow', () => {
+  const pairs = [{ from: 'A', to: 'B', count: 1 }];
+  for (const invalid of [0, -1, Infinity, NaN, '4', null, undefined, Number.MAX_VALUE]) {
+    assert.throws(() => migrationBudget([], 4, invalid), RangeError);
+    assert.throws(() => migrationBudget(pairs, invalid, 100), RangeError);
+  }
+  for (const count of [-1, 1.5, Infinity, NaN, 2 ** 53])
+    assert.throws(() => migrationBudget([{ count }], 4, 100), RangeError);
+  assert.throws(() => migrationBudget([...pairs, ...pairs], 5e15, 1), RangeError);
+  assert.throws(() => migrationBudget(pairs, 4, Number.MIN_VALUE), RangeError);
+  assert.throws(() => migrationBudget(pairs, Number.MIN_VALUE, 100), RangeError);
 });

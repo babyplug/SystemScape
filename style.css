@@ -690,3 +690,64 @@ footer {
   font-weight: 650;
   color: #143d40;
 }
+
+.budget {
+  margin: 16px 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.budget-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-top: 16px;
+}
+.budget-controls input {
+  width: 138px;
+}
+.budget-controls [aria-invalid="true"] {
+  border-color: #b84425;
+}
+#budget-result {
+  background: #eff8f4;
+  color: #12594e;
+  font-weight: 650;
+  padding: 12px;
+  border-radius: 10px;
+  margin: 12px 0;
+}
+#budget-table {
+  table-layout: fixed;
+  font: inherit;
+  text-align: right;
+}
+#budget-table caption {
+  text-align: left;
+  color: #516764;
+  margin-bottom: 6px;
+}
+#budget-table :is(th, td) {
+  position: static;
+  white-space: normal;
+  text-align: right;
+}
+#budget-table th:first-child {
+  text-align: left;
+}
+#budget-table tbody th {
+  background: transparent;
+}
+#budget-table tfoot {
+  background: #edf4f1;
+  font-weight: 700;
+}
+@media (max-width: 520px) {
+  .budget-controls label {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .budget-controls input {
+    width: 104px;
+  }
+}
