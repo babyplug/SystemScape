@@ -195,3 +195,33 @@ test('colliding physical node positions assign every key to the same tie winner 
     assert.equal(pair.load.after.ratio, 2);
   }
 });
+
+test('seed 808 moves two of four keys between distinct physical owners', () => {
+  const before = config('ABC'), after = config('ABC', 8);
+  const pair = compare(before, after, 808, 4);
+  assert.deepEqual(pair.keys.map(({ from, to }) => from + to), ['AA', 'AB', 'BB', 'BC']);
+  assert.equal(pair.moved, 2);
+  assert.equal(pair.stayed, 2);
+  assert.deepEqual(pair.transfers, [
+    { from: 'A', to: 'B', count: 1 },
+    { from: 'B', to: 'C', count: 1 },
+  ]);
+  for (const result of [compare(before, after, 808, 0), compare(after, after, 808, 4)]) {
+    assert.equal(result.moved, 0);
+    assert.deepEqual(result.transfers, []);
+  }
+});
+
+test('group repeated moves by directed owner pair across addition and removal', () => {
+  const a = config('ABC'), b = config('ABCD');
+  for (const [before, after] of [[a, b], [b, a]]) {
+    const { keys, moved, transfers } = compare(before, after, 480, 120);
+    assert.equal(moved, 27);
+    assert.equal(transfers.reduce((sum, pair) => sum + pair.count, 0), moved);
+    assert.equal(new Set(transfers.map(p => p.from + p.to)).size, transfers.length);
+    for (const { from, to, count } of transfers) {
+      assert.notEqual(from, to);
+      assert.equal(count, keys.filter(k => k.from === from && k.to === to).length);
+    }
+  }
+});

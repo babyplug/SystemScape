@@ -31,3 +31,11 @@ Built on #2 at f324a19. Reused the existing selector, key generation, distributi
 Node 24.24.0 passed node --check app.js and all 15 tests with node --experimental-test-coverage --test tests/ring.test.js. Coverage for ring.js was 100% lines, 97.78% branches and 100% functions. Checks include all six selector values, repeatability, conserved counts, one machine, zero keys, topology membership and a real placement tie at 1634864427 in both node orders.
 
 Playwright tests/ui.py passed in Chromium 138.0.7204.0 at 1366×900 and touch-emulated 390×844 and 320×680. Verified seed, IDs, hash coordinates and selected key across 1 → 2 → 4 → 1, before/after ratios, totals, the 0–99 example, empty and single-machine states, no NaN and viewport fit. Physical devices and other engines were not tested.
+
+## 2026-12-25 · S04 Key Movement Inspector
+
+Parent [PR #3](https://github.com/babyplug/SystemScape/pull/3) at ed256568164d92545f443611efed91d40d4ebfdd. Kept existing filters, routes, aggregate bars and selection. The comparison now groups changed physical owners into directed pairs. Each pair's percentage uses moved keys, while the overall fraction uses all keys. No new dependencies.
+
+Seed 808, ABC, four keys and 1 → 8 virtual nodes per machine produced A → A, A → B, B → B, B → C. Two of four moved (50%). Each moved pair accounted for one of two moves. Verified both filters, selection and matching old/new SVG owners for all four rows, unchanged topology (0/4), no data, and C → D then D → C (27/120, one pair covering 100% of moves).
+
+Node 24.24.0 passed node --check app.js and all 17 tests via node --experimental-test-coverage --test tests/ring.test.js. ring.js coverage was 100% lines, 97.87% branches and 100% functions. Playwright tests/ui.py passed in Chromium 138.0.7204.0 at 1366×900 and touch-emulated 390×844 and 320×680, including viewport overflow checks. Physical devices and other engines were not tested. See README.md for reproduction.
