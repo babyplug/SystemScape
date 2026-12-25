@@ -17,6 +17,15 @@
 3. เปลี่ยน Virtual nodes เป็น 16 ตำแหน่งต่อโหนด สังเกตการกระจายใหม่ จากนั้นเพิ่ม D อีกครั้งเพื่อวัดผลของการเพิ่มโหนดเพียงอย่างเดียว
 4. ลองเปลี่ยน seed หรือจำนวนคีย์ แล้วกด “ใช้ชุดคีย์นี้” ระบบใช้โหนดปัจจุบันเป็นฐานใหม่ จึงเริ่มที่ 0 คีย์ย้าย การกด “คืนค่าตัวอย่าง” จะกลับไปยังตัวอย่างเริ่มต้น
 
+## ตรวจเส้นทางย้ายคีย์ด้วย 4 คีย์
+
+1. กด “คืนค่าตัวอย่าง” แล้วลบ D ให้เหลือ A, B, C ตั้ง Seed เป็น 808 และจำนวนคีย์เป็น 4 กด “ใช้ชุดคีย์นี้” จะเห็น 0/4 เพราะวงแหวนก่อนและหลังเหมือนกัน
+2. เปลี่ยน Virtual nodes ต่อโหนดจาก 1 เป็น 8 โดยคงชุดคีย์เดิม อ่านคอลัมน์ Consistent hashing ตามลำดับ key-001 ถึง key-004 จะได้ A → A, A → B, B → B, B → C
+3. เลือก “เฉพาะที่ย้าย” จะเหลือ key-002 กับ key-004 กดทีละแถวเพื่อเทียบเจ้าของก่อนและหลังบนวงแหวน เลือก “เฉพาะที่อยู่เดิม” เพื่อตรวจ key-001 กับ key-003
+4. ตั้งจำนวนคีย์เป็น 0 แล้วกด “ใช้ชุดคีย์นี้” สรุปเส้นทางจะแสดงว่าไม่มีข้อมูล
+
+**อ่านเปอร์เซ็นต์สองแบบ** ย้าย 2 จาก 4 คีย์คิดเป็น 50% ของทั้งชุด ส่วน A → B และ B → C เส้นทางละ 1 จาก 2 คีย์คิดเป็น 50% ของคีย์ที่ย้าย ตัวกรองเปลี่ยนเฉพาะรายการที่เลือกดู สรุปยังนับจากทั้งชุด ลองคืนค่าตัวอย่างเพื่อเทียบกรณีที่ย้าย 27/120 (22.5%) และทุกคีย์ที่ย้ายไปทาง C → D (100%)
+
 ## ทดลองโหลดต่อเครื่องจริง
 
 หลังคืนค่าตัวอย่าง ให้เปลี่ยน Virtual nodes จาก 1 เป็น 2 แล้วเป็น 4 โดยคงเครื่อง A–D ไว้ ระบบใช้ seed 480 และค่าแฮชของ 120 คีย์เดิม คีย์ที่เลือกยังอยู่ถ้าตรงกับตัวกรอง ตารางโหลดนับทุกคีย์เสมอ
@@ -62,7 +71,7 @@
 - The UI supports 1–8 nodes, 0–1,000 keys, 1–32 virtual positions per node in powers of two and an unsigned 32-bit seed. Keep the seed fixed when comparing membership changes.
 - Hash UTF-8 JSON arrays `[seed,"key",id]` and `[seed,"node",node,index]` with FNV-1a and the MurmurHash3 32-bit final mixer. IDs start at key-001. Replica indices start at zero. Point ties use node ID then index. Placement uses lower-bound binary search with wraparound.
 - Physical owners determine moves. Modulo uses the same unsigned key hash modulo list length. Removal preserves survivor order. Adding appends the first unused letter, so re-adding a middle node can change modulo order. The current and previous lists are shown below the bars.
-- Percentages use the total key count, rounded to one decimal place. Empty samples display zero. Counts model equal-sized keys, not traffic, replication or transfer cost. Neither lower movement nor better balance is guaranteed for every sample. State lasts only for the current page.
+- Aggregate movement uses all keys. Each directed pair in `result.transfers` counts only changed physical owners, in first-seen order. Pair percentages use moved keys only. Percentages round to one decimal place. Empty samples show no data in the inspector and zero in the aggregate bars. Counts model equal-sized keys, not traffic, replication or transfer cost. Neither lower movement nor better balance is guaranteed for every sample. State lasts only for the current page.
 
 ## Tests
 

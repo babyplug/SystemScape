@@ -88,6 +88,9 @@ const Ring = (() => {
       [...before.nodes, ...after.nodes].sort().map((node) => [node, { before: 0, after: 0 }]),
     );
     const keys = [];
+    // Preserve first occurrence order and keep node IDs as separate values.
+    const transfers = [];
+    const bySource = new Map();
     let moved = 0,
       modulo = 0;
     for (const { id, at } of inputs) {
@@ -97,7 +100,17 @@ const Ring = (() => {
       const modTo = after.nodes[at % after.nodes.length];
       distribution.get(from).before++;
       distribution.get(to).after++;
-      if (from !== to) moved++;
+      if (from !== to) {
+        moved++;
+        if (!bySource.has(from)) bySource.set(from, new Map());
+        const targets = bySource.get(from);
+        if (!targets.has(to)) {
+          const pair = { from, to, count: 0 };
+          targets.set(to, pair);
+          transfers.push(pair);
+        }
+        targets.get(to).count++;
+      }
       if (modFrom !== modTo) modulo++;
       keys.push({ id, at, from, to, modFrom, modTo });
     }
@@ -114,6 +127,7 @@ const Ring = (() => {
         after: physicalLoad(after.nodes, distribution, 'after', keys.length),
       },
       moved,
+      transfers,
       stayed: keys.length - moved,
       modulo,
     };

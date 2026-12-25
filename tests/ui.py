@@ -161,6 +161,52 @@ with sync_playwright() as pw:
         loc("#reset").click()
         assert loc("#moved").inner_text() == "27"
         assert loc("#seed").input_value() == "480"
+        # Exercise the four transitions using real hash coordinates and UI controls.
+        assert loc("#transfers li").all_inner_texts() == ["C → D · 27 คีย์ (100.0%)"]
+        loc('[data-node="D"]').click()
+        assert loc("#transfers li").all_inner_texts() == ["D → C · 27 คีย์ (100.0%)"]
+        loc("#seed").fill("808")
+        loc("#count").fill("4")
+        loc("#inputs button").click()
+        assert "0/4 คีย์ (0.0%)" in loc("#movement-total").inner_text()
+        assert loc("#transfers li").count() == 0
+        loc("#filter").select_option("moved")
+        assert loc("#keys tr[data-id]").count() == loc("#overlay [data-owner]").count() == 0
+        loc("#filter").select_option("all")
+        coords = inputs()
+        loc("#copies").select_option("8")
+        assert inputs() == coords
+        assert "2/4 คีย์ (50.0%)" in loc("#movement-total").inner_text()
+        assert "50.0%" in loc("#metrics .metric").first.inner_text()
+        pairs = ["A → B · 1 คีย์ (50.0%)", "B → C · 1 คีย์ (50.0%)"]
+        assert loc("#transfers li").all_inner_texts() == pairs
+        check_layout()
+
+        def routes():
+            return loc("#keys tr[data-id]").evaluate_all(
+                'rows => rows.map(r => [r.dataset.id, r.cells[2].textContent])')
+
+        all_rows = [["key-001", "A → A"], ["key-002", "A → B"],
+                    ["key-003", "B → B"], ["key-004", "B → C"]]
+        assert routes() == all_rows
+        for mode, rows in [("moved", all_rows[1::2]), ("same", all_rows[::2])]:
+            loc("#filter").select_option(mode)
+            assert routes() == rows and loc("#total").inner_text() == "(2)"
+            assert loc("#transfers li").all_inner_texts() == pairs
+            for key, path in rows:
+                button = loc(f'#keys [data-id="{key}"] button')
+                button.tap() if mobile else button.click()
+                selected(key, path.replace(" → ", ""))
+                assert path in loc("#trace strong").inner_text()
+                check_layout()
+        loc("#filter").select_option("all")
+        selected("key-003", "BB")
+        loc("#count").fill("0")
+        loc("#inputs button").click()
+        assert "ไม่มีข้อมูล" in loc("#movement-total").inner_text()
+        assert not routes() and loc("#transfers li").count() == 0
+        assert loc("#overlay [data-owner]").count() == 0
+        check_layout()
         assert not errors, errors
         page.close()
         print(f"Chromium {browser.version} {width}x{height} passed")

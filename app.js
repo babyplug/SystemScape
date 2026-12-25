@@ -125,6 +125,17 @@ function present(pair, action) {
       return `<div><span>${label} · ${result[side].nodes.length} เครื่อง</span><b>${value}</b></div>`;
     })
     .join('');
+  $('movement-total').textContent = !count
+    ? 'ไม่มีข้อมูล · ไม่มีคีย์ในชุดนี้'
+    : `ย้าย ${moved}/${count} คีย์ (${percent(moved)})` +
+      (moved ? ' · สัดส่วนแต่ละเส้นทางคิดจากคีย์ที่ย้าย' : ' · ไม่มีคีย์ย้าย');
+  $('transfers').replaceChildren(
+    ...result.transfers.map(({ from, to, count: n }) => {
+      const item = document.createElement('li');
+      item.textContent = `${from} → ${to} · ${n} คีย์ (${((100 * n) / moved).toFixed(1)}%)`;
+      return item;
+    }),
+  );
   $('moved').textContent = moved;
   $('stayed').textContent = stayed;
   $('add').disabled = !!saved || after.nodes.length === 8;
