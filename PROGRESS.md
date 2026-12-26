@@ -147,3 +147,13 @@ Starting at 10 with A selling 3 and B selling 4, LWW selected B's absolute 6 whi
 Node 24.24.0 passed syntax checks and all 77 tests. Six S15 tests cover union laws including 4,096 triples of overlapping subsets, order, replay, collisions, ties, mixed signs, negative stock and validation. conflict.js reached 100% lines, branches and functions.
 
 Playwright on Chromium 138.0.7204.0 passed S01–S15 at 1366×900 and touch-emulated 390×844 and 320×680. Checked keyboard, touch presets, accessible labels, invalid input, collision rejection, reset, retained key and prior panel state, overflow and console errors. No physical device, screen reader or other browser engine tested.
+
+## 2026-12-27 · S16 Weighted Nodes
+
+Stacked on [S15 #15](https://github.com/babyplug/SystemScape/pull/15) at 6122a84fc596d2a60c10235d2fd36fb326fd66fb. [Thai guide and worked example](docs/S16-weighted-nodes.md). Reuses Ring.compare, Ring.points and Ring.route. Equal counts use the minimum weight times the multiplier. Weighted counts retain existing positions and add vnodes per capacity.
+
+For weights 1/2/4, multiplier 8, seed 0 and 1,000 keys, total vnodes rose from 24 to 56. Counts changed from 454/219/327 to 137/379/484 with 529 primary changes (52.9%). Peak load per unit divided by system mean fell from 3.178 to 1.3265. Seed 177 instead increased it from 1.197 to 1.253. This models equal-cost keys, not throughput.
+
+Node 24.24.0 passed syntax checks and all 83 tests. Six S16 tests covered all 512 weight triples, stable positions, single-node growth, uniform weights, capacity normalization, directed moves, invalid input and zero keys.
+
+Playwright on Chromium 138.0.7204.0 passed S01–S16 at 1366×900 and touch-emulated 390×844 and 320×680. Checked keyboard, labels, presets, touch, validation, reset, prior panel and key state, overflow and console errors. No physical device, screen reader or other browser engine tested.

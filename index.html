@@ -21,6 +21,8 @@
     <script defer src="partition-view.js"></script>
     <script defer src="conflict.js"></script>
     <script defer src="conflict-view.js"></script>
+    <script defer src="weighted.js"></script>
+    <script defer src="weighted-view.js"></script>
   </head>
   <body>
     <header>
@@ -406,6 +408,34 @@
             นาฬิกาที่คลาดเคลื่อนอาจทำให้เลือกค่าที่เขียนก่อนจริง</p>
           <p>การรวมรายการนับยอดเริ่มต้นครั้งเดียวและนับการปรับอิสระแต่ละ ID ครั้งเดียว
             ถ้า ID เดิมมีข้อมูลต่างกันจะปฏิเสธการรวม วิธีนี้ไม่ป้องกันการขายเกินสต็อก</p>
+        </div>
+      </section>
+      <section class="panel weighted" aria-labelledby="wn-title">
+        <div class="top">
+          <h2 id="wn-title">Weighted Nodes · เครื่องใหญ่รับคีย์มากขึ้นแค่ไหน?</h2>
+          <button type="button" id="wn-reset">↺ คืนค่าน้ำหนัก 1 / 2 / 4</button>
+        </div>
+        <p>วงแหวนทดลองแยก 3 เครื่อง ใช้ seed และคีย์เดียวกันทั้งสองแบบ แบบเท่ากันใช้ตัวคูณ × น้ำหนักต่ำสุดทุกเครื่อง
+          แบบถ่วงน้ำหนักใช้ตัวคูณ × น้ำหนักของแต่ละเครื่อง จึงเพิ่ม vnode โดยคงตำแหน่งเดิมไว้</p>
+        <div class="wn-controls">
+          <label>น้ำหนัก A<input id="wn-a" type="number" required min="1" max="8" aria-describedby="wn-help wn-error" /></label>
+          <label>น้ำหนัก B<input id="wn-b" type="number" required min="1" max="8" aria-describedby="wn-help wn-error" /></label>
+          <label>น้ำหนัก C<input id="wn-c" type="number" required min="1" max="8" aria-describedby="wn-help wn-error" /></label>
+          <label>ตัวคูณ vnode<input id="wn-multiplier" type="number" required min="1" max="8" aria-describedby="wn-help wn-error" /></label>
+          <label>Seed น้ำหนัก<input id="wn-seed" type="number" required min="0" max="4294967295" aria-describedby="wn-error" /></label>
+          <label>จำนวนคีย์ถ่วงน้ำหนัก<input id="wn-count" type="number" required min="0" max="1000" aria-describedby="wn-help wn-error" /></label>
+          <button id="wn-uniform" type="button">ลองน้ำหนักเท่ากัน</button>
+        </div>
+        <p id="wn-help">กรอกจำนวนเต็ม น้ำหนักและตัวคูณ 1–8 จำนวนคีย์ 0–1000 เป้าหมายของแต่ละเครื่องคือน้ำหนักหารด้วยน้ำหนักรวม</p>
+        <p id="wn-error" role="alert" hidden></p>
+        <div id="wn-data">
+          <div id="wn-summary" role="status" aria-atomic="true"></div>
+          <p>ความไม่สมดุล = โหลดต่อหน่วยสูงสุด ÷ โหลดเฉลี่ยต่อหน่วยทั้งระบบ ยิ่งใกล้ 1 ยิ่งสมดุล</p>
+          <div id="wn-cards"></div>
+          <p>ส่วนต่างแสดงสัดส่วนจริงลบเป้าหมายเป็นจุดเปอร์เซ็นต์ แถบเต็มเท่ากับ 100% ของคีย์ทั้งหมด</p>
+          <p id="wn-pairs"></p>
+          <p>สมมติว่าทุกคีย์ใช้ทรัพยากรเท่ากัน นับเฉพาะ primary จำนวนคีย์และตำแหน่งเสมือนที่จำกัดทำให้ผลต่างกันตาม seed
+            การถ่วงน้ำหนักจึงไม่รับประกันว่าจะสมดุลขึ้นทุกครั้งหรือบอกความเร็วจริงของเครื่อง</p>
         </div>
       </section>
       <section class="panel traffic">

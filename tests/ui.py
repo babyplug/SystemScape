@@ -896,6 +896,52 @@ with sync_playwright() as pw:
         loc("#reset").click()
         assert cf("data").inner_text() == initial_cf
         conflict_layout()
+        def wn(key):
+            return loc("#wn-" + key)
+
+        def weighted_layout():
+            check_layout()
+            assert loc(".weighted, #wn-cards > div, .weighted label, #wn-summary").evaluate_all(
+                "els => els.every(el => el.scrollWidth <= el.clientWidth + 1)")
+
+        loc('#keys [data-id="key-003"] td').last.click()
+        z("key").select_option("key-003")
+        cf_pick("negative")
+        previous = (prior_conflict(), cf("data").inner_text())
+        initial_weights = wn("data").inner_text()
+        for label in ["น้ำหนัก A", "น้ำหนัก B", "น้ำหนัก C", "ตัวคูณ vnode", "Seed น้ำหนัก", "จำนวนคีย์ถ่วงน้ำหนัก"]:
+            assert page.get_by_role("spinbutton", name=label, exact=True).count() == 1
+        assert "529 จาก 1000 คีย์ (52.9%)" in initial_weights and "3.18 → 1.33" in initial_weights
+        assert "A → C จำนวน 251" in initial_weights and "เป้า 57.1%" in initial_weights
+        assert loc(".wn-track").count() == 6
+        weighted_layout()
+        if os.getenv("WEIGHT_SCREEN"):
+            loc(".weighted").screenshot(path=f"/tmp/weights-{width}.png")
+        wn("uniform").tap() if mobile else wn("uniform").press("Enter")
+        assert "48 → 48" in wn("summary").inner_text() and "ไม่มีคีย์ย้าย" in wn("pairs").inner_text()
+        wn("c").press("ArrowUp")
+        assert "48 → 56" in wn("summary").inner_text()
+        wn("count").fill("0")
+        assert "ไม่มีคีย์" in wn("summary").inner_text() and loc(".wn-track").count() == 0
+        assert wn("pairs").inner_text() == ""
+        for key, minimum, maximum in [("a", 1, 8), ("b", 1, 8), ("c", 1, 8), ("multiplier", 1, 8),
+                                      ("seed", 0, 4294967295), ("count", 0, 1000)]:
+            for bad in ["", str(minimum - 1), "1.5", str(maximum + 1)]:
+                wn(key).fill(bad)
+                assert wn(key).get_attribute("aria-invalid") == "true"
+                assert wn("error").is_visible() and wn("data").is_hidden()
+                check_layout()
+            wn(key).fill(str(maximum))
+            assert wn("data").is_visible()
+        assert "192 → 192" in wn("summary").inner_text()
+        weighted_layout()
+        wn("reset").tap() if mobile else wn("reset").click()
+        assert wn("data").inner_text() == initial_weights
+        assert previous == (prior_conflict(), cf("data").inner_text())
+        wn("seed").fill("17")
+        loc("#reset").click()
+        assert wn("data").inner_text() == initial_weights
+        weighted_layout()
         assert not errors, errors
         page.close()
         print(f"Chromium {browser.version} {width}x{height} passed")

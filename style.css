@@ -1033,3 +1033,26 @@ footer {
   .cf-pair { grid-template-columns: 1fr; }
   .cf-presets button { flex: 1 0 auto; padding-inline: 8px; }
 }
+
+/* S16 · primary load per capacity unit */
+.weighted { margin: 16px 0; font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.weighted .top, .wn-controls { display: flex; flex-wrap: wrap; gap: 10px; }
+.wn-controls, #wn-summary, #wn-cards { margin-top: 14px; }
+.wn-controls { column-gap: 20px; }
+.weighted :is(input, button) { min-height: 44px; }
+.weighted input { width: 84px; font-size: 16px; }
+#wn-seed { width: 144px; }
+.weighted [aria-invalid="true"] { border-color: #ab3825; }
+#wn-error { color: #922b1d; }
+#wn-summary { padding: 12px; background: #e5f6ed; color: #095346; border-radius: 10px; }
+#wn-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+#wn-cards > div { padding: 12px; border-radius: 10px; background: #f3f6f6; }
+#wn-cards > div > div { border-top: 1px solid #cfdfda; padding-top: 8px; margin-top: 8px; }
+.weighted :is(#wn-summary, #wn-cards) p { margin: 4px 0 0; color: #15393b; }
+.wn-track { margin-top: 7px; background: #dbe5e3; border-radius: 4px; overflow: hidden; }
+.wn-track span { display: block; height: 8px; background: #53629a; }
+#wn-cards > div > div:last-child .wn-track span { background: #126856; }
+@media (max-width: 760px) {
+  .wn-controls label { width: 100%; justify-content: space-between; }
+  #wn-cards { grid-template-columns: 1fr; }
+}
