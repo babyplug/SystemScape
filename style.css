@@ -920,3 +920,30 @@ footer {
   .ry-summary { grid-template-columns: 1fr; }
   .ry-expired { padding-inline: 2px; }
 }
+
+/* S12 · paired read repair traces */
+.repair { margin: 16px 0; font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.repair .top, .rr-controls, .rr-presets { display: flex; flex-wrap: wrap; gap: 10px; }
+.rr-controls, .rr-presets, .rr-pair { margin-top: 14px; }
+.rr-controls { column-gap: 20px; }
+.repair :is(button, input, select, label) { min-height: 44px; }
+.rr-controls :is(input, select) { font-size: 16px; width: 90px; }
+.rr-controls select { width: 116px; color: inherit; border: 1px solid #8ea6a1; border-radius: 8px; background: white; }
+.rr-controls [type="checkbox"] { width: 22px; accent-color: #126856; }
+.rr-controls [aria-invalid="true"] { border-color: #ab3825; }
+#rr-error, .rr-warn { color: #922b1d; }
+.rr-ok { color: #095346; }
+#rr-read { color: #15393b; font-weight: 650; }
+.rr-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.rr-pair > div { border-radius: 10px; padding: 12px; background: #f3f6f6; }
+.rr-pair > div:last-child { background: #eff8f4; }
+.rr-pair p { color: #15393b; margin: 5px 0; }
+.rr-pair ol { margin: 8px 0 0; padding: 0; list-style: none; }
+.rr-pair li { padding: 5px 0; border-top: 1px solid #cfdfda; }
+.rr-pair small { display: block; font-size: 13px; color: #345953; }
+@media (max-width: 640px) {
+  .rr-controls label { width: 100%; justify-content: space-between; }
+  .rr-controls label:last-child { justify-content: flex-start; }
+  .rr-pair { grid-template-columns: 1fr; }
+  .rr-presets button { flex: 1 0 auto; padding-inline: 8px; }
+}

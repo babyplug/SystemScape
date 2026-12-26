@@ -107,3 +107,13 @@ Stacked on [S10 #10](https://github.com/babyplug/SystemScape/pull/10) at 774e278
 Seed 7 picked BBCBBCBC at 0..350 logical ms in steps of 50. With delay and timeout both 120 ms, ordinary reads returned three old and five fresh addresses. Session reads returned eight fresh addresses with 210 ms cumulative wait. A 119 ms timeout caused one expiry, rising to four with C stalled. Expired reads contribute wait and return no address. No real network timing or global consistency claim.
 
 Node 24.24.0 passed syntax checks and 51 tests, including six S11 tests covering all 1,001 seeds, bounds, exact arrival and expiry, stalled propagation, resets and invalid input. Playwright with Chromium 138.0.7204.0 passed S01–S11 at 1366×900 and touch-emulated 390×844 and 320×680, including keyboard and touch controls, labels, validation, ring selection preservation, layout and console checks. No physical device, screen reader or other browser engine tested.
+
+## 2026-12-27 · S12 Read Repair
+
+Stacked on [S11 #11](https://github.com/babyplug/SystemScape/pull/11) at 21fe22f95f5386d7d06c62cae5c01fec8459cd78. [Thai examples and ordering](docs/S12-read-repair.md). Paired logical replays share a read snapshot and compare versions again at repair completion.
+
+Default A v2, B/C v1 returned v2 with two attempts and two applied writes per policy. Blocking responded and converged at 40 ms. Async responded at 10 ms and converged at 120 ms. With v3 reaching B at 70 ms, async applied one of two attempts and both ended divergent. No real network measurements or general conflict resolution.
+
+Node 24.24.0 passed syntax checks and all 59 tests. Eight S12 tests covered all 27 read participation combinations, deadline and arrival ties, rejected writes, no replies, transient agreement, monotonicity and invalid inputs. repair.js reached 100% lines, branches and functions.
+
+Playwright on Chromium 138.0.7204.0 passed S01–S12 at 1366×900 and touch-emulated 390×844 and 320×680. Checked keyboard, labels, touch presets, invalid values, reset, prior panel and key state, overflow and console errors. No physical device, screen reader or other browser engine tested.
