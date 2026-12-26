@@ -158,6 +158,10 @@ Virtual node แต่ละจุดเป็นตำแหน่งบนว�
 
 เฉพาะ 25 และ 40 อยู่ในช่วง (20, 40] จึงย้ายจาก B ไป D ส่วน 95 วนกลับไป A
 
+## S09 · Stale Read Timeline
+
+เปิดส่วน **อ่านสำเร็จ แต่ได้ข้อมูลเก่าหรือเปล่า?** ใต้การจำลองเครื่องล่ม ลองอ่าน C ที่ 299 และ 300 ms เพื่อดูว่า v1 เปลี่ยนเป็น v2 เมื่อไร แล้วปรับเวลาหน่วงของ B และ C ได้อิสระ ตัวอย่างนี้แยกจาก seed คีย์และเครื่องบนวงแหวน [ดูตารางเหตุการณ์และวิธีทดลอง](docs/S09-stale-read-timeline.md)
+
 ## Reproducibility
 
 - The UI supports 1–8 nodes, 0–1,000 keys, 1–32 virtual positions per node in powers of two and an unsigned 32-bit seed. Keep the seed fixed when comparing membership changes.
@@ -169,8 +173,8 @@ Virtual node แต่ละจุดเป็นตำแหน่งบนว�
 
 Run from the directory containing index.html with Node 22+.
 
-    node --test tests/ring.test.js
-    node --experimental-test-coverage --test tests/ring.test.js
+    node --test tests/*.test.js
+    node --experimental-test-coverage --test tests/*.test.js
 
 Optional UI smoke checks require Python and Playwright with Chromium.
 

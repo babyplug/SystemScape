@@ -12,6 +12,7 @@ with sync_playwright() as pw:
                                 is_mobile=mobile, has_touch=mobile)
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
         page.goto(url)
         loc = page.locator
         def check_layout():
@@ -450,6 +451,74 @@ with sync_playwright() as pw:
         assert loc("#size-mib").input_value() == "4"
         assert loc("#bandwidth").input_value() == "100"
         assert costs()[-1] == ["รวม", "27", "108", "1.08"]
+        # S09 is a separate scenario. Preserve a non-default selected key.
+        loc('#keys [data-id="key-003"] td').last.click()
+        before = state(), loc("#owners").inner_text(), loc("#read-total").inner_text(), costs()
+        def timeline():
+            return (loc("#timeline-result").inner_text(), loc("#lanes strong").all_inner_texts(),
+                    loc("#timeline-events").inner_text())
+        initial_timeline = timeline()
+        assert initial_timeline[1] == ["A · v2", "B · v2", "C · v1"]
+        assert "ข้อมูลเก่า" in initial_timeline[0]
+        for role, name in [("spinbutton", "หน่วง B (ms)"), ("spinbutton", "หน่วง C (ms)"),
+                           ("combobox", "อ่านจากเครื่อง"), ("spinbutton", "เวลาอ่าน (ms)"),
+                           ("slider", "เลื่อนเวลาอ่าน"), ("button", "คืนค่าไทม์ไลน์")]:
+            assert page.get_by_role(role, name=name).count() == 1, name
+        def check_timeline():
+            check_layout()
+            assert loc(".timeline").evaluate("""el => [el, ...el.querySelectorAll('table,.lane,.timeline-controls')]
+                .every(x => x.scrollWidth <= x.clientWidth + 1)""")
+        check_timeline()
+        if os.getenv("SCREENSHOTS"):
+            loc(".timeline").screenshot(path=f"/tmp/timeline-{width}.png")
+        for node, at in [("A", 100), ("B", 180), ("C", 300)]:
+            loc("#read-from").select_option(node)
+            loc("#read-ms").fill(str(at - 1))
+            slider = loc("#read-time")
+            assert slider.input_value() == str(at - 1)
+            assert f"อ่าน {node} สำเร็จ · v1" in timeline()[0]
+            slider.press("ArrowRight")
+            assert loc("#read-ms").input_value() == str(at)
+            assert f"อ่าน {node} สำเร็จ · v2" in timeline()[0]
+            slider.press("ArrowRight")
+            assert loc("#read-ms").input_value() == str(at + 1)
+            slider.press("Home")
+            assert "v1 · ข้อมูลล่าสุด" in timeline()[0]
+            slider.press("End")
+            assert loc("#read-ms").input_value() == "600"
+            check_timeline()
+        if mobile:
+            slider.tap()
+            assert 0 < int(loc("#read-ms").input_value()) < 600
+        loc("#read-ms").fill("100")
+        loc("#lag-b").fill("0")
+        loc("#lag-c").fill("0")
+        assert timeline()[1] == ["A · v2", "B · v2", "C · v2"]
+        assert loc("#timeline-events tr").last.inner_text().endswith("อ่าน C ได้ v2 · ข้อมูลล่าสุด")
+        loc("#lag-b").fill("500")
+        assert timeline()[1] == ["A · v2", "B · v1", "C · v2"]
+        for target, limit in [("#lag-b", 500), ("#lag-c", 500), ("#read-ms", 600)]:
+            for bad in ["", "-1", "1.5", str(limit + 1)]:
+                loc(target).fill(bad)
+                assert loc(target).get_attribute("aria-invalid") == "true"
+                assert loc("#timeline-data").is_hidden() and not loc("#timeline-events tr").count()
+                check_timeline()
+            loc(target).fill("100")
+            assert loc("#timeline-data").is_visible()
+        if mobile:
+            loc("#timeline-reset").tap()
+        else:
+            loc("#timeline-reset").press("Enter")
+        assert timeline() == initial_timeline
+        assert before == (state(), loc("#owners").inner_text(), loc("#read-total").inner_text(), costs())
+        loc("#count").fill("0")
+        loc("#inputs button").click()
+        assert timeline() == initial_timeline
+        loc("#read-ms").fill("300")
+        assert "v2 · ข้อมูลล่าสุด" in timeline()[0]
+        loc("#reset").click()
+        assert timeline() == initial_timeline
+        check_timeline()
         assert not errors, errors
         page.close()
         print(f"Chromium {browser.version} {width}x{height} passed")
