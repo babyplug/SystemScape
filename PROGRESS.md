@@ -89,3 +89,13 @@ Starting at v1, A writes v2 at 100 logical ms. With B delayed 80 ms and C delaye
 Node 24.24.0 passed syntax checks for all JavaScript files and all 39 tests (33 existing, six S09). Coverage for timeline.js was 100% lines, branches and functions. ring.js was unchanged at 100% lines, 99% branches and 100% functions. Cases include reversed, equal, zero and maximum lag, boundary reads, rewind, reset and invalid values.
 
 Playwright tests/ui.py passed S01–S09 on Chromium 138.0.7204.0 at 1366×900 and touch-emulated 390×844 and 320×680. Checked keyboard input, accessible control names, touch slider and reset, event order, exact time entry, unchanged ring state, zero keys, invalid input recovery, viewport fit and console/page errors. No physical device, screen reader or other browser engine was tested.
+
+## 2026-12-26 · S10 Read and Write Quorum
+
+Stacked on [S09 #9](https://github.com/babyplug/SystemScape/pull/9) at d53eb39a6c5d5b1d5fb90da455d2e5613583fbd0. [Thai guide and three examples](docs/S10-read-write-quorum.md). The panel uses its own fixed replica universe per scenario and leaves the ring and S09 timeline untouched.
+
+For N=4 and R=W=2, ACK AB with reads CD returned stale v1. Changing reads to BC returned v2 with B in common despite a zero guaranteed minimum. With W=3, ACK ABC and reads CD, C was shared and the minimum was one. An underfilled read has no value. A failed write can expose partial values without a freshness verdict. This single-write model makes no durability or linearizability guarantee.
+
+Node 24.24.0 passed syntax checks and all 45 tests, including six S10 tests. The 5,214 nonempty exact set pairs for N=1..6 verified both the intersection bound and its attainability for every R/W combination. quorum.js coverage reached 100% lines, branches and functions.
+
+Playwright on Chromium 138.0.7204.0 passed S01–S10 at 1366×900 and touch-emulated 390×844 and 320×680. Checked keyboard focus and Space, accessible labels, touch selection, presets, incomplete responses, invalid counts, changing N from four to one to eight, local and global reset, preserved key and timeline state, viewport fit and console/page errors. No physical devices, screen readers or other engines were tested.

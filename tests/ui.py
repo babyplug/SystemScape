@@ -519,6 +519,82 @@ with sync_playwright() as pw:
         loc("#reset").click()
         assert timeline() == initial_timeline
         check_timeline()
+        # S10: change only the isolated quorum. Keep S09 non-default.
+        loc('#keys [data-id="key-003"] td').last.click()
+        loc("#read-ms").fill("299")
+        prior = state(), timeline(), costs(), loc("#owners").inner_text(), loc("#read-total").inner_text()
+        def q(name):
+            return loc("#q-" + name)
+        def pick(name):
+            q(name).tap() if mobile else q(name).click()
+        def box(action, node):
+            return page.get_by_role("checkbox", name=f"{action} {node}", exact=True)
+        def quorum_layout():
+            check_layout()
+            assert loc(".quorum").evaluate("""el => [el, ...el.querySelectorAll('table,.q-results,.q-controls')]
+                .every(x => x.scrollWidth <= x.clientWidth + 1)""")
+        def quorum_state():
+            return (tuple(q(k).input_value() for k in ["n", "r", "w"]),
+                    q("members").inner_text(), loc(".q-results").inner_text())
+        initial_q = quorum_state()
+        assert initial_q[0] == ("4", "2", "2")
+        assert "R + W = N" in q("bound").inner_text() and "ข้อมูลเก่า" in q("read").inner_text()
+        assert "0 เครื่อง" in q("actual").inner_text()
+        quorum_layout()
+        for name in ["จำนวนเครื่อง N", "ขั้นต่ำอ่าน R", "ขั้นต่ำเขียน W"]:
+            assert page.get_by_role("spinbutton", name=name, exact=True).count() == 1
+        pick("overlap")
+        assert "ไม่รับประกัน" in q("bound").inner_text()
+        assert "v2" in q("read").inner_text() and "ข้อมูลล่าสุด" in q("read").inner_text()
+        assert loc('#q-members [data-set="both"] th').all_inner_texts() == ["B"]
+        pick("guarantee")
+        assert "อย่างน้อย 1 เครื่อง" in q("bound").inner_text()
+        assert "1 เครื่อง · C" in q("actual").inner_text()
+        assert loc('#q-members [data-set="both"] td').all_inner_texts()[-2:] == ["W∩R", "v2"]
+        if os.getenv("SCREENSHOTS"):
+            loc(".quorum").screenshot(path=f"/tmp/quorum-{width}.png")
+        ack = box("ตอบรับเขียน", "A")
+        ack.press("Space")
+        assert ack.evaluate("el => el === document.activeElement")
+        assert "เขียนไม่สำเร็จ" in q("write").inner_text()
+        assert "v2" in q("read").inner_text() and "สรุปความสดไม่ได้" in q("read").inner_text()
+        ack.press("Space")
+        read = box("ตอบอ่าน", "C")
+        read.tap() if mobile else read.click()
+        assert "อ่านไม่สำเร็จ" in q("read").inner_text() and "v" not in q("read").inner_text()
+        q("n").fill("1")
+        assert quorum_state()[0] == ("1", "1", "1")
+        assert loc("#q-members tr").count() == 1 and "0/1" in q("read").inner_text()
+        box("ตอบอ่าน", "A").press("Space")
+        assert "ข้อมูลล่าสุด" in q("read").inner_text()
+        q("n").fill("8")
+        assert loc("#q-members tr").count() == 8
+        assert loc("#q-members :checked").count() == 2
+        assert "R + W < N" in q("bound").inner_text()
+        assert not box("ตอบอ่าน", "D").is_checked()
+        quorum_layout()
+        for node in "ABCDEFGH":
+            for action in ["ตอบรับเขียน", "ตอบอ่าน"]:
+                assert box(action, node).count() == 1
+        pick("disjoint")
+        assert quorum_state() == initial_q
+        for key, maximum in [("n", 8), ("r", 4), ("w", 4)]:
+            for bad in ["", "0", "-1", "1.5", str(maximum + 1)]:
+                q(key).fill(bad)
+                assert q(key).get_attribute("aria-invalid") == "true"
+                assert q("data").is_hidden() and q("error").is_visible()
+                quorum_layout()
+            q(key).fill("4" if key == "n" else "2")
+            assert q("data").is_visible() and q("error").is_hidden()
+        pick("guarantee")
+        pick("reset")
+        assert quorum_state() == initial_q
+        assert prior == (state(), timeline(), costs(), loc("#owners").inner_text(), loc("#read-total").inner_text())
+        pick("overlap")
+        loc("#reset").click()
+        assert quorum_state() == initial_q
+        assert timeline() == initial_timeline
+        quorum_layout()
         assert not errors, errors
         page.close()
         print(f"Chromium {browser.version} {width}x{height} passed")

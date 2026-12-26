@@ -9,6 +9,8 @@
     <script defer src="app.js"></script>
     <script defer src="timeline.js"></script>
     <script defer src="timeline-view.js"></script>
+    <script defer src="quorum.js"></script>
+    <script defer src="quorum-view.js"></script>
   </head>
   <body>
     <header>
@@ -171,6 +173,44 @@
         </div>
         <p>การตอบได้บอกว่าเข้าถึงเครื่องนั้นได้ ส่วนความสดดูจากเวอร์ชันเทียบกับ A ณ เวลาอ่าน
           แบบจำลองนี้ไม่มีการส่งข้อมูลจริง และไม่ได้ทดสอบว่าข้อมูลจะยังอยู่หลังเครื่องเสีย (durability)</p>
+      </section>
+      <section class="panel quorum" aria-labelledby="q-heading">
+        <div class="top">
+          <h2 id="q-heading">Read &amp; Write Quorum · อ่านเจอค่าที่เพิ่งเขียนไหม?</h2>
+          <button id="q-reset" type="button">↺ คืนค่า Quorum</button>
+        </div>
+        <p>ตัวอย่างแยกจากวงแหวนและไทม์ไลน์ ทุกเครื่องเริ่มที่ v1 ลองเขียน v2 หนึ่งครั้งแล้วอ่านจากกลุ่มเครื่องเดิม
+          เลือกเครื่องที่ตอบรับการเขียน (ACK) และเครื่องที่ตอบกลับตอนอ่าน</p>
+        <div class="q-examples" role="group" aria-label="ตัวอย่าง Quorum">
+          <button type="button" id="q-disjoint">1 · แยกกัน</button>
+          <button type="button" id="q-overlap">2 · ซ้อนกันได้</button>
+          <button type="button" id="q-guarantee">3 · ต้องซ้อนกัน</button>
+        </div>
+        <div class="q-controls">
+          <label>จำนวนเครื่อง N<input type="number" id="q-n" min="1" max="8" required aria-describedby="q-note q-error" /></label>
+          <label>ขั้นต่ำอ่าน R<input type="number" id="q-r" min="1" required aria-describedby="q-note q-error" /></label>
+          <label>ขั้นต่ำเขียน W<input type="number" id="q-w" min="1" required aria-describedby="q-note q-error" /></label>
+        </div>
+        <p id="q-note">ใช้จำนวนเต็ม N = 1–8 และ R, W = 1–N เมื่อลด N จะตัดเครื่องส่วนเกินและลดเกณฑ์ที่สูงกว่า N ลง</p>
+        <p id="q-error" role="alert" hidden></p>
+        <div id="q-data">
+          <div class="q-legend" aria-label="สัญลักษณ์กลุ่มเครื่อง">
+            <span data-set="both">W∩R ทั้งสองชุด</span><span data-set="write">W เขียน</span>
+            <span data-set="read">R อ่าน</span><span data-set="none">– ไม่ตอบ</span>
+          </div>
+          <table aria-label="เลือกเครื่องที่ตอบรับเขียนและตอบอ่าน">
+            <thead><tr><th scope="col">เครื่อง</th><th scope="col">ACK</th><th scope="col">อ่าน</th>
+              <th scope="col">ชุด</th><th scope="col">ค่า</th></tr></thead>
+            <tbody id="q-members"></tbody>
+          </table>
+          <div class="q-results" role="status" aria-atomic="true">
+            <div><strong id="q-bound"></strong><p id="q-actual"></p></div>
+            <div><strong id="q-write"></strong><p id="q-read"></p></div>
+          </div>
+        </div>
+        <p>เฉพาะเครื่องที่ ACK มี v2 ที่เหลือยังเป็น v1 เมื่ออ่านครบเกณฑ์จะเลือกเวอร์ชันสูงสุดจากคำตอบทั้งหมด
+          สูตร R + W &gt; N รับประกันการมีเครื่องร่วมกันเมื่อทั้งสองชุดครบเกณฑ์เท่านั้น
+          ตัวอย่างนี้ไม่มีการเขียนพร้อมกัน และไม่ยืนยัน linearizability หรือความคงทนหลังเครื่องเสีย</p>
       </section>
       <section class="panel traffic">
         <h2>จำนวนคีย์กับโหลดคำขอต่อเครื่อง</h2>

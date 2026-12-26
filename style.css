@@ -838,3 +838,51 @@ footer {
   .version-track { grid-column: 1 / -1; grid-row: 2; }
   .version-key { gap: 5px 10px; }
 }
+
+/* S10 · quorum on an isolated replica set */
+.quorum {
+  margin: 16px 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.quorum .top, .q-controls, .q-examples, .q-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.q-controls, .q-examples, .q-legend { margin-top: 14px; }
+.q-controls { column-gap: 24px; }
+.quorum button, .q-controls input { min-height: 44px; }
+.q-controls input { width: 76px; font-size: 16px; }
+.q-controls [aria-invalid="true"] { border-color: #ab3825; }
+#q-error { color: #922b1d; font-weight: 650; }
+.q-legend span { padding: 5px 9px; border-radius: 6px; }
+.quorum [data-set="write"] { background: #e8ebff; color: #353e8d; }
+.quorum [data-set="read"] { background: #fff1d8; color: #87400d; }
+.quorum [data-set="both"] { background: #cff4e7; color: #095346; font-weight: 700; }
+.quorum [data-set="none"] { background: #f5f7f5; color: #516764; }
+.quorum table { table-layout: fixed; font: inherit; margin: 10px 0; }
+.quorum :is(th,td) { position: static; white-space: normal; text-align: center; padding: 0; font-size: 14px; }
+.quorum thead th { padding: 7px 0; background: #15393b; color: white; }
+.quorum tbody th { background: transparent; }
+.quorum tbody label { min-height: 46px; justify-content: center; cursor: pointer; }
+.quorum [type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  accent-color: #126856;
+  cursor: pointer;
+}
+.q-results { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.q-results div { padding: 12px; background: #eff8f4; border-radius: 10px; color: #12594e; }
+.q-results p { color: inherit; }
+.q-results [data-warning="true"] { background: #fff1d8; color: #87400d; }
+@media (max-width: 640px) {
+  .q-controls label { width: 100%; justify-content: space-between; }
+  .q-results { grid-template-columns: 1fr; }
+  .q-examples button { flex: 1 0 auto; padding-inline: 8px; }
+  .q-legend { gap: 5px; }
+}

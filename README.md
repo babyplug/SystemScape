@@ -162,6 +162,10 @@ Virtual node แต่ละจุดเป็นตำแหน่งบนว�
 
 เปิดส่วน **อ่านสำเร็จ แต่ได้ข้อมูลเก่าหรือเปล่า?** ใต้การจำลองเครื่องล่ม ลองอ่าน C ที่ 299 และ 300 ms เพื่อดูว่า v1 เปลี่ยนเป็น v2 เมื่อไร แล้วปรับเวลาหน่วงของ B และ C ได้อิสระ ตัวอย่างนี้แยกจาก seed คีย์และเครื่องบนวงแหวน [ดูตารางเหตุการณ์และวิธีทดลอง](docs/S09-stale-read-timeline.md)
 
+## S10 · Read and Write Quorum
+
+ลองกำหนด N = 4, R = W = 2 ให้ A และ B ตอบรับการเขียน แล้วเปลี่ยนชุดอ่านจาก C, D เป็น B, C ดูว่าเหตุใดการอ่านที่สำเร็จทั้งสองครั้งจึงได้คนละเวอร์ชัน ปุ่มตัวอย่างที่สามแสดงกรณีที่ต้องมีเครื่องร่วมกันเมื่อครบเกณฑ์ [ดูตารางตัวอย่างและกรณีเขียนได้บางส่วน](docs/S10-read-write-quorum.md)
+
 ## Reproducibility
 
 - The UI supports 1–8 nodes, 0–1,000 keys, 1–32 virtual positions per node in powers of two and an unsigned 32-bit seed. Keep the seed fixed when comparing membership changes.
