@@ -942,6 +942,64 @@ with sync_playwright() as pw:
         loc("#reset").click()
         assert wn("data").inner_text() == initial_weights
         weighted_layout()
+        def hs(key):
+            return loc("#hs-" + key)
+
+        def splitting_layout():
+            check_layout()
+            assert loc(".splitting, #hs-results > div, .splitting label, .splitting td, .splitting th").evaluate_all(
+                "els => els.every(el => el.scrollWidth <= el.clientWidth + 1)")
+
+        loc('#keys [data-id="key-003"] td').last.click()
+        z("key").select_option("key-003")
+        wn("seed").fill("177")
+        previous = (prior_conflict(), cf("data").inner_text(), wn("data").inner_text())
+        initial_split = hs("data").inner_text()
+        for label in ["จำนวนชาร์ด K", "จำนวนครั้งที่เพิ่ม", "Seed ตัวนับ", "vnode ต่อเครื่อง"]:
+            assert page.get_by_role("spinbutton", name=label, exact=True).count() == 1
+        assert page.get_by_role("combobox", name="คีย์ตัวนับ", exact=True).count() == 1
+        assert initial_split.count("ยอดรวม 1000") == 2
+        assert "เขียนสูงสุด 250" in initial_split and "อ่าน 4 ชาร์ด จาก 4 เครื่อง" in initial_split
+        assert loc("#hs-shards td:first-of-type").all_text_contents() == list("BDCA")
+        splitting_layout()
+        hs("together").tap() if mobile else hs("together").press("Enter")
+        assert hs("key").input_value() == "key-005"
+        assert "C ถือ 4 ชาร์ด" in hs("note").inner_text()
+        assert hs("results").inner_text().count("เขียนสูงสุด 1000") == 2
+        assert "อ่าน 4 ชาร์ด จาก 1 เครื่อง" in hs("results").inner_text()
+        if os.getenv("SPLIT_SCREEN"):
+            loc(".splitting").screenshot(path=f"/tmp/split-{width}.png")
+        loc(".splitting summary").press("Enter")
+        assert hs("shards").is_hidden()
+        hs("reset").click()
+        assert hs("shards").is_visible()
+        hs("parts").press("ArrowUp")
+        assert loc("#hs-shards tr").count() == 5
+        hs("parts").fill("1")
+        assert "K = 1" in hs("note").inner_text()
+        hs("key").select_option("key-010")
+        assert loc("#hs-shards th").inner_text() == "key-010"
+        hs("writes").fill("0")
+        assert hs("results").inner_text().count("ส่งงานเขียนไป 0 เครื่อง") == 2
+        for key, minimum, maximum in [("parts", 1, 32), ("writes", 0, 100000),
+                                      ("seed", 0, 4294967295), ("copies", 1, 64)]:
+            for bad in ["", str(minimum - 1), "1.5", str(maximum + 1)]:
+                hs(key).fill(bad)
+                assert hs(key).get_attribute("aria-invalid") == "true"
+                assert hs("error").is_visible() and hs("data").is_hidden()
+                check_layout()
+            hs(key).fill(str(maximum))
+            assert hs("data").is_visible()
+        assert loc("#hs-shards tr").count() == 32
+        assert hs("results").inner_text().count("ยอดรวม 100000") == 2
+        splitting_layout()
+        hs("reset").tap() if mobile else hs("reset").click()
+        assert hs("data").inner_text() == initial_split
+        assert previous == (prior_conflict(), cf("data").inner_text(), wn("data").inner_text())
+        hs("writes").fill("1")
+        loc("#reset").click()
+        assert hs("data").inner_text() == initial_split
+        splitting_layout()
         assert not errors, errors
         page.close()
         print(f"Chromium {browser.version} {width}x{height} passed")

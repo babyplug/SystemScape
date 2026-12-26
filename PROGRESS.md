@@ -157,3 +157,13 @@ For weights 1/2/4, multiplier 8, seed 0 and 1,000 keys, total vnodes rose from 2
 Node 24.24.0 passed syntax checks and all 83 tests. Six S16 tests covered all 512 weight triples, stable positions, single-node growth, uniform weights, capacity normalization, directed moves, invalid input and zero keys.
 
 Playwright on Chromium 138.0.7204.0 passed S01–S16 at 1366×900 and touch-emulated 390×844 and 320×680. Checked keyboard, labels, presets, touch, validation, reset, prior panel and key state, overflow and console errors. No physical device, screen reader or other browser engine tested.
+
+## 2026-12-27 · S17 Hot Key Splitting
+
+Stacked on [S16 #16](https://github.com/babyplug/SystemScape/pull/16) at 70cbfa9a5d5a5690e8080777ba5cec60f8be47f3. [Thai examples and counting rules](docs/S17-hot-key-splitting.md). Both policies replay the same unit increments on one four-machine ring. Shard zero retains the base key. Reads sum every shard once after writes finish.
+
+With seed 47, 16 vnodes per machine, K = 4 and 1,000 increments, key-001 mapped to B/D/C/A. Peak writes fell from 1,000 to 250 while read destinations rose from one to four. For key-005 all four shards landed on C, keeping the peak at 1,000 and read destinations at one. Every total was 1,000. No throughput or concurrent snapshot guarantee.
+
+Node 24.24.0 passed syntax checks and all 89 tests. Six S17 tests include 3,200 workloads checking conservation and physical aggregation, independent one-shard route checks, stable IDs, co-location, sparse writes, bounds, reset and invalid input.
+
+Playwright on Chromium 138.0.7204.0 passed S01–S17 at 1366×900 and touch-emulated 390×844 and 320×680. Checked keyboard, labels, touch, validation, presets, reset, retained prior state, overflow and console errors. No physical device, screen reader or other browser engine tested.
