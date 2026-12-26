@@ -834,6 +834,68 @@ with sync_playwright() as pw:
         loc("#reset").click()
         assert np("data").inner_text() == initial_net
         net_layout()
+        def cf(key):
+            return loc("#cf-" + key)
+
+        def conflict_layout():
+            check_layout()
+            assert loc(".conflict, .cf-pair > div, .conflict label, .conflict td, .conflict th").evaluate_all(
+                "els => els.every(el => el.scrollWidth <= el.clientWidth + 1)")
+
+        def cf_pick(key):
+            cf(key).tap() if mobile else cf(key).click()
+
+        loc('#keys [data-id="key-003"] td').last.click()
+        z("key").select_option("key-003")
+        net_pick("uneven")
+        def prior_conflict():
+            return (state(), timeline(), quorum_state(), address_state(), rr("data").inner_text(),
+                    z("data").inner_text(), np("data").inner_text())
+        before_cf = prior_conflict()
+        initial_cf = cf("data").inner_text()
+        for label in ["ยอดเริ่มต้น", "ปรับยอด A", "ปรับยอด B", "เวลา A", "เวลา B"]:
+            assert page.get_by_role("spinbutton", name=label, exact=True).count() == 1
+        for label in ["ลำดับรับ", "ส่งรายการแรกซ้ำ"]:
+            assert page.get_by_role("combobox", name=label, exact=True).count() == 1
+        assert "LWW · 6 ชิ้น" in initial_cf and "รวมรายการ · 3 ชิ้น" in initial_cf
+        assert "ทิ้งยอดจาก A-1" in initial_cf and cf("warning").is_hidden()
+        assert loc("#cf-trace tr").last.locator("td").all_inner_texts() == ["A-1", "ข้ามซ้ำ", "6 (B-1)", "3"]
+        conflict_layout()
+        cf("order").press("ArrowDown")
+        assert loc("#cf-trace tr").last.locator("td").first.inner_text() == "B-1"
+        cf("replay").select_option("conflict")
+        assert cf("data").is_hidden() and "ID B-1 ซ้ำ" in cf("error").inner_text()
+        cf("replay").select_option("none")
+        assert loc("#cf-trace tr").count() == 2
+        cf_pick("negative")
+        assert cf("warning").is_visible() and "รวมรายการ · -1 ชิ้น" in cf("results").inner_text()
+        assert "LWW · 0 ชิ้น" in cf("results").inner_text()
+        conflict_layout()
+        if os.getenv("STOCK_SCREEN"):
+            loc(".conflict").screenshot(path=f"/tmp/stock-{width}.png")
+        cf("tie").press("Enter")
+        assert "เลือก B-1" in cf("results").inner_text() and "รวมรายการ · 13" in cf("results").inner_text()
+        cf("ta").press("ArrowUp")
+        assert "เลือก A-1" in cf("results").inner_text()
+        for key in ["base", "a", "b", "ta", "tb"]:
+            for bad in ["", "0.5", "1000", "-1000" if key in ["a", "b"] else "-1"]:
+                cf(key).fill(bad)
+                assert cf(key).get_attribute("aria-invalid") == "true"
+                assert cf("data").is_hidden() and cf("error").is_visible()
+                check_layout()
+            cf(key).fill("0")
+        assert "รวมรายการ · 0" in cf("results").inner_text()
+        for key in ["base", "a", "b"]:
+            cf(key).fill("999")
+        assert "2997" in cf("results").inner_text()
+        conflict_layout()
+        cf_pick("reset")
+        assert cf("data").inner_text() == initial_cf
+        assert before_cf == prior_conflict()
+        cf_pick("negative")
+        loc("#reset").click()
+        assert cf("data").inner_text() == initial_cf
+        conflict_layout()
         assert not errors, errors
         page.close()
         print(f"Chromium {browser.version} {width}x{height} passed")
