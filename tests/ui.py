@@ -653,6 +653,66 @@ with sync_playwright() as pw:
         loc("#reset").click()
         assert address_state() == defaults
         address_layout()
+        def rr(key):
+            return loc("#rr-" + key)
+
+        def repair_layout():
+            check_layout()
+            assert loc(".repair, .rr-pair > div, .rr-pair li, .rr-controls label").evaluate_all(
+                "els => els.every(el => el.scrollWidth <= el.clientWidth + 1)")
+
+        def repair_pick(key):
+            rr(key).tap() if mobile else rr(key).click()
+
+        loc('#keys [data-id="key-003"] td').last.click()
+        before_repair = (state(), timeline(), quorum_state(), address_state())
+        initial_repair = rr("data").inner_text()
+        assert "ตรงกันที่ 40 ms" in initial_repair and "ตรงกันที่ 120 ms" in initial_repair
+        assert "ตอบใน 10 ms" in initial_repair
+        for label in ["เวลาซ่อม (ms)", "หน่วงงาน async (ms)", "ถึงหลังอ่าน (ms)"]:
+            assert page.get_by_role("spinbutton", name=label, exact=True).count() == 1
+        for label in ["A · v2", "B · v1", "C · v1", "ส่งเพิ่มให้ B"]:
+            assert page.get_by_role("combobox", name=label, exact=True).count() == 1
+        assert page.get_by_role("checkbox", name="ให้ C ปฏิเสธการซ่อม").count() == 1
+        repair_layout()
+        repair_pick("hidden")
+        assert "อ่านได้ v1" in rr("read").inner_text() and "A ไม่ได้ติดต่อ" in rr("read").inner_text()
+        rr("B").select_option("down")
+        rr("C").select_option("skip")
+        assert "อ่านไม่สำเร็จ" in rr("read").inner_text() and "B ติดต่อไม่ได้" in rr("read").inner_text()
+        assert rr("metrics").inner_text().count("ลองเขียน 0") == 2
+        rr("newer").press("Enter")
+        assert "B มีรุ่นใหม่กว่า ข้าม" in rr("events").inner_text()
+        assert rr("metrics").inner_text().count("ยังไม่ตรงกัน") == 2
+        assert "ลองเขียน 2 · เปลี่ยนจริง 1" in rr("metrics").inner_text()
+        repair_layout()
+        if os.getenv("REPAIR_SCREEN"):
+            loc(".repair").screenshot(path=f"/tmp/repair-{width}.png")
+        repair_pick("tie")
+        assert "B รุ่นเท่ากัน ข้าม" in rr("events").inner_text()
+        repair_pick("expire")
+        assert rr("events").inner_text().count("หมดเวลา") == 4
+        rr("cost").press("ArrowDown")
+        assert rr("cost").input_value() == "100"
+        assert rr("metrics").inner_text().count("เปลี่ยนจริง 2") == 2
+        rr("fail").press("Space")
+        assert rr("events").inner_text().count("C ปฏิเสธ") == 2
+        for key in ["cost", "delay", "after"]:
+            for bad in ["", "-1", "0.5", "501"]:
+                rr(key).fill(bad)
+                assert rr(key).get_attribute("aria-invalid") == "true"
+                assert rr("error").is_visible() and rr("data").is_hidden()
+                check_layout()
+            rr(key).fill("500")
+            assert rr("data").is_visible()
+        repair_layout()
+        repair_pick("reset")
+        assert rr("data").inner_text() == initial_repair
+        assert before_repair == (state(), timeline(), quorum_state(), address_state())
+        repair_pick("expire")
+        loc("#reset").click()
+        assert rr("data").inner_text() == initial_repair
+        repair_layout()
         assert not errors, errors
         page.close()
         print(f"Chromium {browser.version} {width}x{height} passed")

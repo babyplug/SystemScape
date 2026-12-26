@@ -170,6 +170,10 @@ Virtual node แต่ละจุดเป็นตำแหน่งบนว�
 
 [ลองเปลี่ยนที่อยู่แล้วอ่านทันที](docs/S11-read-your-writes.md) เปรียบเทียบการอ่านปกติกับการรอ v2 ที่เครื่องเดียวกัน ค่าเริ่มต้นอ่านเจอที่อยู่เก่า 3 จาก 8 ครั้ง ส่วนเซสชันได้ที่อยู่ใหม่ครบ 8 ครั้งและรอรวม 210 ms ลองลดเพดานเหลือ 119 ms เพื่อดูครั้งที่หมดเวลา
 
+## S12 · Read Repair
+
+[ลองซ่อมสำเนาหลังอ่าน](docs/S12-read-repair.md) ค่าเริ่มต้นอ่าน A v2, B v1 และ C v1 แบบ Blocking ตอบเมื่อซ่อมครบที่ 40 ms ส่วน Async ตอบที่ 10 ms และซ่อมครบที่ 120 ms ลองส่ง v3 ให้ B ระหว่างรอเพื่อดูว่างานซ่อม v2 ที่มาช้าจะถูกข้ามอย่างไร
+
 ## Reproducibility
 
 - The UI supports 1–8 nodes, 0–1,000 keys, 1–32 virtual positions per node in powers of two and an unsigned 32-bit seed. Keep the seed fixed when comparing membership changes.

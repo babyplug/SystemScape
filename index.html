@@ -13,6 +13,8 @@
     <script defer src="quorum-view.js"></script>
     <script defer src="session.js"></script>
     <script defer src="session-view.js"></script>
+    <script defer src="repair.js"></script>
+    <script defer src="repair-view.js"></script>
   </head>
   <body>
     <header>
@@ -244,6 +246,42 @@
           </table>
           <p>หมดเวลา = ไม่ได้ที่อยู่ เวลารอรวมทุกครั้งที่อ่านรวมถึงครั้งที่หมดเวลา
             การจำเวอร์ชันช่วยให้ผู้ซื้อคนนี้เห็นสิ่งที่ตนเขียนเมื่ออ่านสำเร็จ ผู้ใช้อื่นยังอาจเห็นค่าเก่าได้</p>
+        </div>
+      </section>
+      <section class="panel repair" aria-labelledby="rr-title">
+        <div class="top">
+          <h2 id="rr-title">Read Repair · ตอบก่อนหรือซ่อมก่อน?</h2>
+          <button type="button" id="rr-reset">↺ คืนค่า Read Repair</button>
+        </div>
+        <p>ผู้เขียนคนเดียวเพิ่มเลขเวอร์ชันทุกครั้ง อ่านที่ 10 ms แล้วเลือกค่าสูงสุดจากเครื่องที่ตอบ
+          ซ่อมเฉพาะเครื่องที่ตอบด้วยค่าเก่ากว่า ลองเปลี่ยนชุดอ่านโดยไม่กระทบวงแหวน</p>
+        <div class="rr-presets" role="group" aria-label="ตัวอย่าง Read Repair">
+          <button type="button" id="rr-hidden">พลาด v2 ที่ A</button>
+          <button type="button" id="rr-newer">v3 แซงงานซ่อม</button>
+          <button type="button" id="rr-tie">v2 มาพอดี</button>
+          <button type="button" id="rr-expire">ซ่อมหมดเวลา</button>
+        </div>
+        <div class="rr-controls">
+          <label>A · v2<select id="rr-A"><option value="read">อ่าน</option><option value="skip">ข้าม</option><option value="down">ติดต่อไม่ได้</option></select></label>
+          <label>B · v1<select id="rr-B"><option value="read">อ่าน</option><option value="skip">ข้าม</option><option value="down">ติดต่อไม่ได้</option></select></label>
+          <label>C · v1<select id="rr-C"><option value="read">อ่าน</option><option value="skip">ข้าม</option><option value="down">ติดต่อไม่ได้</option></select></label>
+          <label>เวลาซ่อม (ms)<input id="rr-cost" type="number" min="0" max="500" required aria-describedby="rr-note rr-error" /></label>
+          <label>หน่วงงาน async (ms)<input id="rr-delay" type="number" min="0" max="500" required aria-describedby="rr-note rr-error" /></label>
+          <label>ส่งเพิ่มให้ B<select id="rr-incoming"><option value="0">ไม่ส่ง</option><option value="2">v2</option><option value="3">v3</option></select></label>
+          <label>ถึงหลังอ่าน (ms)<input id="rr-after" type="number" min="0" max="500" required aria-describedby="rr-note rr-error" /></label>
+          <label><input type="checkbox" id="rr-fail" /> ให้ C ปฏิเสธการซ่อม</label>
+        </div>
+        <p id="rr-note">ใส่จำนวนเต็ม 0–500 ms งานซ่อมทำพร้อมกันและรอได้ 100 ms นับจากเริ่มซ่อม
+          ถ้ามีข้อมูลส่งเพิ่มถึง B พร้อมงานซ่อม ให้รับข้อมูลก่อนแล้วซ่อมเฉพาะเมื่อรุ่นที่มีอยู่ต่ำกว่า</p>
+        <p role="alert" id="rr-error" hidden>กรอกเวลาทุกช่องเป็นจำนวนเต็ม 0–500 ms</p>
+        <div id="rr-data">
+          <div role="status" aria-atomic="true">
+            <p id="rr-read"></p>
+            <div class="rr-pair" id="rr-metrics"></div>
+          </div>
+          <p>เวลาตรงกันนับจากเริ่มอ่านจน A/B/C ตรงกันและคงอยู่จนจบเหตุการณ์จำลอง ผู้จำลองเห็นทุกเครื่อง
+            แต่ผู้อ่านเห็นเฉพาะเครื่องที่ตอบ การซ่อมไม่รับประกันว่าจะอ่านได้ค่าล่าสุดเสมอ</p>
+          <div class="rr-pair" id="rr-events"></div>
         </div>
       </section>
       <section class="panel traffic">
