@@ -79,3 +79,13 @@ Seed 204, ABCD, 500 keys and 1 → 2 virtual positions per node move 250 primari
 Node 24.24.0 passed node --check app.js, node --check ring.js and all 33 tests with node --experimental-test-coverage --test tests/ring.test.js. ring.js coverage was 100% lines, 99% branches and 100% functions. Cases include reversed transfers, fractional inputs, unchanged topology, no keys, invalid counts, nonpositive inputs, unsafe totals and time underflow.
 
 Playwright tests/ui.py passed in Chromium 138.0.7204.0 at 1366×900 and touch-emulated 390×844 and 320×680. Checked the three pairs and total, invalid input and recovery, restoration, filters, selection, seed, routing, traffic, replica and read state, viewport fit and earlier S01–S07 behavior. Physical devices, other engines and assistive technology were not tested. Uniform object size and ideal throughput only. No replica redistribution, concurrent writes, system or network overhead, or real transfers.
+
+## 2026-12-26 · S09 Stale Read Timeline
+
+Stacked on [S08 #8](https://github.com/babyplug/SystemScape/pull/8) at f117e822f2daf331296921c5b8758cf0223f8ec7. The isolated A/B/C scenario has no dependency on placement, seed, key selection or availability controls. [Thai guide and example events](docs/S09-stale-read-timeline.md).
+
+Starting at v1, A writes v2 at 100 logical ms. With B delayed 80 ms and C delayed 200 ms the default read of C at 200 ms succeeds with stale v1 while A and B have v2. C still returns v1 at 299 ms and returns v2 at 300 ms. Updates precede reads at equal timestamps. No network replication or durability is simulated.
+
+Node 24.24.0 passed syntax checks for all JavaScript files and all 39 tests (33 existing, six S09). Coverage for timeline.js was 100% lines, branches and functions. ring.js was unchanged at 100% lines, 99% branches and 100% functions. Cases include reversed, equal, zero and maximum lag, boundary reads, rewind, reset and invalid values.
+
+Playwright tests/ui.py passed S01–S09 on Chromium 138.0.7204.0 at 1366×900 and touch-emulated 390×844 and 320×680. Checked keyboard input, accessible control names, touch slider and reset, event order, exact time entry, unchanged ring state, zero keys, invalid input recovery, viewport fit and console/page errors. No physical device, screen reader or other browser engine was tested.

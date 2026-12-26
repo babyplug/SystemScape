@@ -7,6 +7,8 @@
     <link rel="stylesheet" href="style.css" />
     <script defer src="ring.js"></script>
     <script defer src="app.js"></script>
+    <script defer src="timeline.js"></script>
+    <script defer src="timeline-view.js"></script>
   </head>
   <body>
     <header>
@@ -138,6 +140,37 @@
         <p>อ่านได้เมื่อเครื่องที่ถือสำเนาตอบอย่างน้อย R เครื่อง ถ้าตอบน้อยกว่า RF แต่ถึง R จะยังอ่านได้
           เลือกดูแต่ละกลุ่มในตัวกรองเส้นทางคีย์ด้านล่าง</p>
         <p>แบบจำลองนี้ไม่ย้ายสำเนาหรือกระจายโหลดใหม่ และไม่ตรวจความสดหรือความสอดคล้องของข้อมูล</p>
+      </section>
+      <section class="panel timeline" aria-labelledby="timeline-heading">
+        <div class="top">
+          <h2 id="timeline-heading">อ่านสำเร็จ แต่ได้ข้อมูลเก่าหรือเปล่า?</h2>
+          <button type="button" id="timeline-reset">↺ คืนค่าไทม์ไลน์</button>
+        </div>
+        <p>ตัวอย่างแยกจากวงแหวนและคีย์ที่เลือก · A, B, C ตอบได้เสมอ เริ่มที่ v1 ทุกเครื่อง
+          จากนั้น A เขียน v2 ที่ 100 ms แล้วส่งไปยัง B และ C</p>
+        <div class="timeline-controls">
+          <label>หน่วง B (ms)<input id="lag-b" type="number" min="0" max="500" required aria-describedby="lag-note" /></label>
+          <label>หน่วง C (ms)<input id="lag-c" type="number" min="0" max="500" required aria-describedby="lag-note" /></label>
+          <label>อ่านจากเครื่อง<select id="read-from"><option>A</option><option>B</option><option>C</option></select></label>
+        </div>
+        <p id="lag-note">ตั้งเวลาหน่วงแยกกันเป็นจำนวนเต็ม 0–500 ms หลัง A เขียน</p>
+        <label class="scrub">เวลาอ่าน (ms)
+          <input id="read-ms" type="number" min="0" max="600" required aria-describedby="time-scale" />
+        </label>
+        <input id="read-time" type="range" min="0" max="600" step="1" aria-label="เลื่อนเวลาอ่าน" />
+        <div class="time-scale" id="time-scale"><span>0 ms</span><span>300 ms</span><span>600 ms</span></div>
+        <p id="timeline-result" role="status" aria-atomic="true"></p>
+        <div id="timeline-data">
+          <div class="version-key"><span>v1 เริ่มต้น</span><span>v2 หลังอัปเดต</span><span>│ เวลาอ่าน</span></div>
+          <div id="lanes"></div>
+          <table>
+            <caption>ลำดับเหตุการณ์ · เวลาเท่ากันให้เขียนและรับข้อมูลก่อนอ่าน</caption>
+            <thead><tr><th scope="col">เวลา (ms)</th><th scope="col">เหตุการณ์</th></tr></thead>
+            <tbody id="timeline-events"></tbody>
+          </table>
+        </div>
+        <p>การตอบได้บอกว่าเข้าถึงเครื่องนั้นได้ ส่วนความสดดูจากเวอร์ชันเทียบกับ A ณ เวลาอ่าน
+          แบบจำลองนี้ไม่มีการส่งข้อมูลจริง และไม่ได้ทดสอบว่าข้อมูลจะยังอยู่หลังเครื่องเสีย (durability)</p>
       </section>
       <section class="panel traffic">
         <h2>จำนวนคีย์กับโหลดคำขอต่อเครื่อง</h2>
