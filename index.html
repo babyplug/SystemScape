@@ -19,6 +19,8 @@
     <script defer src="zones-view.js"></script>
     <script defer src="partition.js"></script>
     <script defer src="partition-view.js"></script>
+    <script defer src="conflict.js"></script>
+    <script defer src="conflict-view.js"></script>
   </head>
   <body>
     <header>
@@ -360,6 +362,50 @@
             <tbody id="np-paths"></tbody>
           </table>
           <p>ผ่านเกณฑ์เมื่อจำนวนสำเนาที่ติดต่อได้ถึง R หรือ W ตามลำดับ ผลนี้ไม่บอกว่าข้อมูลสดหรือคำขอเกิดตามลำดับเดียวกันทั่วระบบ</p>
+        </div>
+      </section>
+      <section class="panel conflict" aria-labelledby="cf-title">
+        <div class="top">
+          <h2 id="cf-title">Conflict Playground · ขายพร้อมกันแล้วเหลือกี่ชิ้น?</h2>
+          <button type="button" id="cf-reset">↺ คืนค่าสต็อก</button>
+        </div>
+        <p>สินค้าเดียวกันในระบบจำลอง A และ B เริ่มจากยอดเดียวกัน ระหว่างขาดการเชื่อมต่อแต่ละฝั่งปรับยอดหนึ่งครั้ง
+          ลองเปรียบเทียบการเลือกยอดคงเหลือหนึ่งค่ากับการรวมรายการปรับยอดหลังเชื่อมกลับ</p>
+        <div class="cf-presets" role="group" aria-label="ตัวอย่างสต็อก">
+          <button type="button" id="cf-negative">ขายเกินสต็อก</button>
+          <button type="button" id="cf-tie">เติมและขายเวลาเท่ากัน</button>
+        </div>
+        <div class="cf-controls">
+          <label>ยอดเริ่มต้น<input id="cf-base" type="number" min="0" max="999" required aria-describedby="cf-help cf-error" /></label>
+          <label>ปรับยอด A<input id="cf-a" type="number" min="-999" max="999" required aria-describedby="cf-help cf-error" /></label>
+          <label>ปรับยอด B<input id="cf-b" type="number" min="-999" max="999" required aria-describedby="cf-help cf-error" /></label>
+          <label>เวลา A<input id="cf-ta" type="number" min="0" max="999" required aria-describedby="cf-help cf-error" /></label>
+          <label>เวลา B<input id="cf-tb" type="number" min="0" max="999" required aria-describedby="cf-help cf-error" /></label>
+          <label>ลำดับรับ<select id="cf-order"><option value="AB">A แล้ว B</option><option value="BA">B แล้ว A</option></select></label>
+          <label>ส่งรายการแรกซ้ำ<select id="cf-replay">
+            <option value="none">ไม่ส่งซ้ำ</option><option value="same">ข้อมูลเดิม</option><option value="conflict">เปลี่ยนจำนวน</option>
+          </select></label>
+        </div>
+        <p id="cf-help">จำนวนเต็มเท่านั้น ยอดเริ่มต้นและเวลาจำลอง 0–999 ปรับยอด −999 ถึง 999 ลบเมื่อขาย บวกเมื่อเติม
+          หากส่งซ้ำจะส่งหลังรับครบสองฝั่ง</p>
+        <p id="cf-error" role="alert" hidden></p>
+        <div id="cf-data">
+          <h3>ก่อนเชื่อมกลับ</h3>
+          <div class="cf-pair" id="cf-local"></div>
+          <h3>หลังเชื่อมกลับ · ทั้งสองฝั่งใช้ผลเดียวกัน</h3>
+          <div role="status" aria-atomic="true">
+            <div class="cf-pair" id="cf-results"></div>
+            <p id="cf-warning" hidden></p>
+          </div>
+          <table>
+            <caption>ลำดับที่รับและยอดหลังแต่ละรายการ</caption>
+            <thead><tr><th scope="col">ID</th><th scope="col">รวมรายการ</th><th scope="col">LWW</th><th scope="col">ยอดรวม</th></tr></thead>
+            <tbody id="cf-trace"></tbody>
+          </table>
+          <p>Last-write-wins (LWW) เลือกยอดของฝั่งที่เวลาสูงกว่า ถ้าเวลาเท่ากันให้ B ชนะ
+            นาฬิกาที่คลาดเคลื่อนอาจทำให้เลือกค่าที่เขียนก่อนจริง</p>
+          <p>การรวมรายการนับยอดเริ่มต้นครั้งเดียวและนับการปรับอิสระแต่ละ ID ครั้งเดียว
+            ถ้า ID เดิมมีข้อมูลต่างกันจะปฏิเสธการรวม วิธีนี้ไม่ป้องกันการขายเกินสต็อก</p>
         </div>
       </section>
       <section class="panel traffic">

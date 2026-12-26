@@ -137,3 +137,13 @@ At RF 3, R = W = 2 and owners ABE, ingress C reached two replicas in ABC/DEF, on
 Node 24.24.0 passed syntax checks and 71 tests. Six new tests covered 203 set partitions × 63 nonempty owner sets × 6 ingress paths (76,734 cases), local counting, isolation, healing, RF shortfall, threshold boundaries and invalid configurations. partition.js reached 100% lines, branches and functions.
 
 Playwright on Chromium 138.0.7204.0 passed S01–S14 at 1366×900 and touch-emulated 390×844 and 320×680. Checked keyboard and touch controls, labels, invalid inputs, resets, preserved key and prior panels, layout and console errors. No physical device, screen reader or other browser engine tested.
+
+## 2026-12-27 · S15 Conflict Playground
+
+Stacked on [S14 #14](https://github.com/babyplug/SystemScape/pull/14) at 82890e1a2d2546aaaaddbe946c1cad48f69e9548. [Thai guide and trace](docs/S15-conflict-playground.md). Two isolated writers start from one synthetic stock baseline. Timestamp ties prefer B. Replays preserve event IDs, and conflicting payloads for an ID reject reconciliation.
+
+Starting at 10 with A selling 3 and B selling 4, LWW selected B's absolute 6 while event union returned 3, including after reordering and replay. Selling the last item twice returned 0 versus −1. No stock floor, business invariant or real distributed service is modeled.
+
+Node 24.24.0 passed syntax checks and all 77 tests. Six S15 tests cover union laws including 4,096 triples of overlapping subsets, order, replay, collisions, ties, mixed signs, negative stock and validation. conflict.js reached 100% lines, branches and functions.
+
+Playwright on Chromium 138.0.7204.0 passed S01–S15 at 1366×900 and touch-emulated 390×844 and 320×680. Checked keyboard, touch presets, accessible labels, invalid input, collision rejection, reset, retained key and prior panel state, overflow and console errors. No physical device, screen reader or other browser engine tested.

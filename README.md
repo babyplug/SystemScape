@@ -182,6 +182,10 @@ Virtual node แต่ละจุดเป็นตำแหน่งบนว�
 
 [ลองแบ่งเครือข่ายโดยให้ทุกเครื่องทำงาน](docs/S14-network-partition.md) ใช้สำเนา A/B/E และ R = W = 2 เลือก 4 + 2 แล้วสลับจุดเข้าจาก C เป็น B ฝั่ง ACDF มีสี่เครื่องแต่ถึงสำเนาเดียว ส่วน BE ถึงสองสำเนาจึงผ่านทั้งอ่านและเขียน
 
+## S15 · Conflict Playground
+
+[ลองขายสินค้าพร้อมกันจากสองฝั่ง](docs/S15-conflict-playground.md) เริ่มด้วย 10 ชิ้น A ขาย 3 และ B ขาย 4 การเลือกยอดที่ B เขียนล่าสุดเหลือ 6 ส่วนการรวมรายการอิสระเหลือ 3 แม้ส่งรายการ A ซ้ำ ลองขายชิ้นสุดท้ายพร้อมกันเพื่อดูว่าทำไมยอดรวมจึงติดลบได้
+
 ## Reproducibility
 
 - The UI supports 1–8 nodes, 0–1,000 keys, 1–32 virtual positions per node in powers of two and an unsigned 32-bit seed. Keep the seed fixed when comparing membership changes.

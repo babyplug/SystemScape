@@ -1007,3 +1007,29 @@ footer {
   .np-presets button { flex: 1 0 auto; padding-inline: 8px; }
   .partition :is(th, td) { font-size: 13px; }
 }
+
+/* S15 · compare absolute stock and signed adjustments */
+.conflict { margin: 16px 0; font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.conflict .top, .cf-controls, .cf-presets { display: flex; flex-wrap: wrap; gap: 10px; }
+.cf-controls, .cf-presets, .cf-pair { margin-top: 12px; }
+.cf-controls { column-gap: 20px; }
+.conflict :is(input, select, button) { min-height: 44px; }
+.conflict :is(input, select) { width: 86px; font-size: 16px; }
+.conflict select { width: 138px; border: 1px solid #8ea6a1; border-radius: 8px; background: white; color: inherit; }
+.conflict [aria-invalid="true"] { border-color: #ab3825; }
+#cf-error, #cf-warning { color: #922b1d; font-weight: 650; }
+.cf-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cf-pair > div { padding: 12px; background: #f3f6f6; border-radius: 10px; }
+.cf-pair p { color: #15393b; margin: 5px 0 0; }
+#cf-results > div { color: #095346; background: #e5f6ed; }
+#cf-results strong { font-size: 17px; }
+.conflict table { table-layout: fixed; font: inherit; margin-top: 14px; }
+.conflict caption { padding-bottom: 8px; }
+.conflict :is(th, td) { position: static; white-space: normal; text-align: center; padding: 7px 0; font-size: 14px; }
+.conflict th { background: #15393b; color: white; }
+.conflict th:first-child { width: 16%; }
+@media (max-width: 640px) {
+  .cf-controls label { width: 100%; justify-content: space-between; }
+  .cf-pair { grid-template-columns: 1fr; }
+  .cf-presets button { flex: 1 0 auto; padding-inline: 8px; }
+}
