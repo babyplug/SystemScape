@@ -17,6 +17,8 @@
     <script defer src="repair-view.js"></script>
     <script defer src="zones.js"></script>
     <script defer src="zones-view.js"></script>
+    <script defer src="partition.js"></script>
+    <script defer src="partition-view.js"></script>
   </head>
   <body>
     <header>
@@ -320,6 +322,44 @@
             </table>
           </div>
           <p>ผ่าน R หมายถึงมีเครื่องที่ยังตอบได้ครบตามจำนวนที่ตั้งไว้ การทดลองนี้ไม่ได้ตรวจเวอร์ชันข้อมูลหรือวัดความพร้อมใช้งานจริง</p>
+        </div>
+      </section>
+      <section class="panel partition" aria-labelledby="np-title">
+        <div class="top">
+          <h2 id="np-title">Network Partition · เครื่องยังทำงาน แต่ติดต่อใครได้บ้าง?</h2>
+          <button type="button" id="np-reset">↺ คืนค่าเครือข่าย</button>
+        </div>
+        <p>ตัวอย่างแยกจากวงแหวนสำหรับ key-001 ทุกเครื่อง A–F ยังทำงานอยู่ ในกลุ่มเดียวกันติดต่อกันได้โดยตรงทั้งสองทาง
+          ข้ามกลุ่มไม่ได้ ไม่มีการส่งต่อหรือย้ายสำเนา</p>
+        <div class="np-presets" role="group" aria-label="รูปแบบเครือข่าย">
+          <button type="button" id="np-even">3 + 3</button>
+          <button type="button" id="np-uneven">4 + 2</button>
+          <button type="button" id="np-isolate">แยก C ออก</button>
+          <button type="button" id="np-heal">เชื่อมทุกเครื่อง</button>
+        </div>
+        <div class="np-controls">
+          <label>กลุ่มเครือข่าย<input id="np-groups" type="text" maxlength="24" spellcheck="false" aria-describedby="np-help np-error" /></label>
+          <label>เครื่องเก็บสำเนา<input id="np-owners" type="text" maxlength="12" spellcheck="false" aria-describedby="np-help np-error" /></label>
+          <label>จุดเข้า<select id="np-ingress">
+            <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option>
+          </select></label>
+          <label>เป้าหมาย RF<input id="np-rf" type="number" min="1" max="8" required aria-describedby="np-help np-error" /></label>
+          <label>เกณฑ์อ่าน R<input id="np-r" type="number" min="1" max="8" required aria-describedby="np-help np-error" /></label>
+          <label>เกณฑ์เขียน W<input id="np-w" type="number" min="1" max="8" required aria-describedby="np-help np-error" /></label>
+        </div>
+        <p id="np-help">ใช้ A–F ครบตัวละหนึ่งครั้ง คั่นกลุ่มด้วย / เช่น ABC/DEF ระบุเครื่องเก็บสำเนา เช่น ABE
+          ตั้ง RF 1–8 และ R, W 1–RF การเปลี่ยนกลุ่มหรือ RF จะคงรายชื่อเครื่องเก็บสำเนาเดิม</p>
+        <p id="np-error" role="alert" hidden></p>
+        <div id="np-data">
+          <div id="np-route" role="status" aria-atomic="true"></div>
+          <div id="np-groups-view"></div>
+          <p>เสียงข้างมากคือเข้าถึงสำเนาเกินครึ่งของ RF นับเครื่องที่รับคำขอด้วยเมื่อเก็บสำเนาเท่านั้น</p>
+          <table>
+            <caption>ผลจากทุกจุดเข้า · ▶ คือจุดที่เลือก</caption>
+            <thead><tr><th scope="col">เข้า</th><th scope="col">กลุ่มที่ถึง</th><th scope="col">สำเนา</th><th scope="col">อ่าน</th><th scope="col">เขียน</th></tr></thead>
+            <tbody id="np-paths"></tbody>
+          </table>
+          <p>ผ่านเกณฑ์เมื่อจำนวนสำเนาที่ติดต่อได้ถึง R หรือ W ตามลำดับ ผลนี้ไม่บอกว่าข้อมูลสดหรือคำขอเกิดตามลำดับเดียวกันทั่วระบบ</p>
         </div>
       </section>
       <section class="panel traffic">

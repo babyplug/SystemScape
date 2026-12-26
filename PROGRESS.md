@@ -127,3 +127,13 @@ At seed 0, 120 keys, RF 3 and R 2, losing Z1/Z2/Z3 left 101/90/85 keys meeting R
 Node 24.24.0 passed syntax checks and all 65 tests. Six S13 tests include 24,000 key/seed/RF cases and all valid RF/R combinations across three single-zone outages and no outage. Checked tied positions, wraparound, fallback, physical uniqueness, unchanged primaries, shortfalls, empty sets and invalid input.
 
 Playwright on Chromium 138.0.7204.0 passed S01–S13 at 1366×900 and touch-emulated 390×844 and 320×680. Checked keyboard selection, labels, touch reset, input validation, preserved prior state, layout and console errors. No physical device, screen reader or other browser engine tested.
+
+## 2026-12-27 · S14 Network Partition
+
+Stacked on [S13 #13](https://github.com/babyplug/SystemScape/pull/13) at 5fd4162cdb194e645b8e1cfa34cb5a55c7da644d. [Thai guide and ingress examples](docs/S14-network-partition.md). Six live machines form disjoint fully connected groups. Splitting or healing connectivity never reassigns key-001.
+
+At RF 3, R = W = 2 and owners ABE, ingress C reached two replicas in ABC/DEF, one in ACDF/BE, none in C/ABDEF and three after healing. In ACDF/BE only B and E met both thresholds. No real requests, data migration, freshness or linearizability guarantees.
+
+Node 24.24.0 passed syntax checks and 71 tests. Six new tests covered 203 set partitions × 63 nonempty owner sets × 6 ingress paths (76,734 cases), local counting, isolation, healing, RF shortfall, threshold boundaries and invalid configurations. partition.js reached 100% lines, branches and functions.
+
+Playwright on Chromium 138.0.7204.0 passed S01–S14 at 1366×900 and touch-emulated 390×844 and 320×680. Checked keyboard and touch controls, labels, invalid inputs, resets, preserved key and prior panels, layout and console errors. No physical device, screen reader or other browser engine tested.

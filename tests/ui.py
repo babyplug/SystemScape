@@ -771,6 +771,69 @@ with sync_playwright() as pw:
         loc("#reset").click()
         assert z("data").inner_text() == initial_zones
         zone_layout()
+        def np(key):
+            return loc("#np-" + key)
+
+        def net_layout():
+            check_layout()
+            assert loc(".partition, #np-route, #np-groups-view > div, .partition label, .partition td").evaluate_all(
+                "els => els.every(el => el.scrollWidth <= el.clientWidth + 1)")
+
+        def net_pick(key):
+            np(key).tap() if mobile else np(key).click()
+
+        loc('#keys [data-id="key-003"] td').last.click()
+        z("key").select_option("key-003")
+        before_net = (state(), timeline(), quorum_state(), address_state(), rr("data").inner_text(), z("data").inner_text())
+        initial_net = np("data").inner_text()
+        assert "เข้า C · ไม่มีสำเนา" in initial_net and "เข้าถึง 2 สำเนา" in initial_net
+        assert loc("#np-paths tr").count() == 6
+        for role, labels in [("textbox", ["กลุ่มเครือข่าย", "เครื่องเก็บสำเนา"]),
+                             ("combobox", ["จุดเข้า"]),
+                             ("spinbutton", ["เป้าหมาย RF", "เกณฑ์อ่าน R", "เกณฑ์เขียน W"])]:
+            for label in labels:
+                assert page.get_by_role(role, name=label, exact=True).count() == 1
+        net_layout()
+        net_pick("uneven")
+        assert "อ่าน R 2 ไม่ผ่าน" in np("route").inner_text()
+        assert "กลุ่ม BE · 2 เครื่อง" in np("groups-view").inner_text()
+        if os.getenv("NET_SCREEN"):
+            loc(".partition").screenshot(path=f"/tmp/net-{width}.png")
+        np("ingress").press("ArrowUp")
+        assert "เข้า B · มีสำเนา" in np("route").inner_text()
+        assert loc("#np-paths [aria-current] th").inner_text() == "▶ B"
+        np("w").press("ArrowUp")
+        assert "อ่าน R 2 ผ่าน · เขียน W 3 ไม่ผ่าน" in np("route").inner_text()
+        np("ingress").select_option("C")
+        net_pick("isolate")
+        assert "เข้าถึง 0 สำเนา" in np("route").inner_text()
+        net_pick("heal")
+        assert np("owners").input_value() == "ABE" and "เขียน W 3 ผ่าน" in np("route").inner_text()
+        net_pick("even")
+        np("groups").fill("A/B/C/D/E/F")
+        assert loc("#np-groups-view > div").count() == 6
+        np("rf").fill("8")
+        np("owners").fill("abcdef")
+        net_pick("heal")
+        assert "ขาด 2 จาก RF 8" in np("route").inner_text()
+        net_layout()
+        net_pick("reset")
+        for key, bad_values in [("groups", ["", "ABC//DEF", "ABC/DE", "ABA/CDEF", "ABC/DEG"]),
+                                ("owners", ["", "AA", "AX", "ABCD"]),
+                                ("rf", ["", "0", "9", "2.5"]), ("r", ["", "0", "4", "1.5"]),
+                                ("w", ["", "0", "4", "1.5"])]:
+            for bad in bad_values:
+                np(key).fill(bad)
+                assert np(key).get_attribute("aria-invalid") == "true"
+                assert np("data").is_hidden() and np("error").is_visible()
+                check_layout()
+            np("reset").press("Enter")
+            assert np("data").inner_text() == initial_net
+        assert before_net == (state(), timeline(), quorum_state(), address_state(), rr("data").inner_text(), z("data").inner_text())
+        net_pick("heal")
+        loc("#reset").click()
+        assert np("data").inner_text() == initial_net
+        net_layout()
         assert not errors, errors
         page.close()
         print(f"Chromium {browser.version} {width}x{height} passed")
