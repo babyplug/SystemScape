@@ -11,6 +11,8 @@
     <script defer src="timeline-view.js"></script>
     <script defer src="quorum.js"></script>
     <script defer src="quorum-view.js"></script>
+    <script defer src="session.js"></script>
+    <script defer src="session-view.js"></script>
   </head>
   <body>
     <header>
@@ -211,6 +213,38 @@
         <p>เฉพาะเครื่องที่ ACK มี v2 ที่เหลือยังเป็น v1 เมื่ออ่านครบเกณฑ์จะเลือกเวอร์ชันสูงสุดจากคำตอบทั้งหมด
           สูตร R + W &gt; N รับประกันการมีเครื่องร่วมกันเมื่อทั้งสองชุดครบเกณฑ์เท่านั้น
           ตัวอย่างนี้ไม่มีการเขียนพร้อมกัน และไม่ยืนยัน linearizability หรือความคงทนหลังเครื่องเสีย</p>
+      </section>
+      <section class="panel address" aria-labelledby="ry-heading">
+        <div class="top">
+          <h2 id="ry-heading">Read Your Writes · แก้ที่อยู่แล้วเห็นทันทีไหม?</h2>
+          <button id="ry-reset" type="button">↺ คืนค่าที่อยู่</button>
+        </div>
+        <p>ทุกเครื่องเริ่มที่ <strong class="ry-old">v1 บ้านฟ้า</strong> ผู้ซื้อเปลี่ยนเป็น
+          <strong class="ry-fresh">v2 บ้านดาว</strong> ที่ A สำเร็จเมื่อเวลา 0 ms เซสชันจึงจำว่าต้องอ่านอย่างน้อย v2</p>
+        <div class="ry-controls">
+          <label>Seed ที่อยู่<input id="ry-seed" type="number" min="0" max="1000" required aria-describedby="ry-help ry-error" /></label>
+          <label>หน่วง B และ C (ms)<input id="ry-delay" type="number" min="0" max="1000" required aria-describedby="ry-help ry-error" /></label>
+          <label>รอได้สูงสุด (ms)<input id="ry-timeout" type="number" min="0" max="1000" required aria-describedby="ry-help ry-error" /></label>
+          <label><input id="ry-stalled" type="checkbox" /> C ไม่ได้รับ v2 เลย</label>
+        </div>
+        <p id="ry-help">กรอกจำนวนเต็ม 0–1000 ใช้เวลาจำลองและที่อยู่สมมติ แยกจากวงแหวน</p>
+        <p id="ry-error" role="alert" hidden>ตรวจช่องที่ทำเครื่องหมาย กรอกจำนวนเต็ม 0–1000</p>
+        <div id="ry-data">
+          <p>ลองอ่าน 8 ครั้งแยกกันหลังเขียน ทั้งสองวิธีใช้เครื่องและเวลาเริ่มเดียวกัน แบบปกติตอบทันที
+            ส่วนเซสชันรอที่เครื่องเดิม ถ้า v2 มาถึงตรงเวลาอ่านหรือเส้นตาย ให้อัปเดตก่อนเสมอ</p>
+          <div class="ry-summary" role="status" aria-atomic="true">
+            <div><strong>อ่านปกติ</strong><p id="ry-ordinary"></p></div>
+            <div><strong>เซสชันรอ v2</strong><p id="ry-session"></p></div>
+          </div>
+          <p id="ry-trace"></p>
+          <table>
+            <caption>ผลแต่ละครั้ง · เวลาเริ่มและเวลารอเป็น ms</caption>
+            <thead><tr><th scope="col">เริ่ม</th><th scope="col">เครื่อง</th><th scope="col">ปกติ</th><th scope="col">เซสชัน</th><th scope="col">รอ</th></tr></thead>
+            <tbody id="ry-rows"></tbody>
+          </table>
+          <p>หมดเวลา = ไม่ได้ที่อยู่ เวลารอรวมทุกครั้งที่อ่านรวมถึงครั้งที่หมดเวลา
+            การจำเวอร์ชันช่วยให้ผู้ซื้อคนนี้เห็นสิ่งที่ตนเขียนเมื่ออ่านสำเร็จ ผู้ใช้อื่นยังอาจเห็นค่าเก่าได้</p>
+        </div>
       </section>
       <section class="panel traffic">
         <h2>จำนวนคีย์กับโหลดคำขอต่อเครื่อง</h2>

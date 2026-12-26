@@ -99,3 +99,11 @@ For N=4 and R=W=2, ACK AB with reads CD returned stale v1. Changing reads to BC 
 Node 24.24.0 passed syntax checks and all 45 tests, including six S10 tests. The 5,214 nonempty exact set pairs for N=1..6 verified both the intersection bound and its attainability for every R/W combination. quorum.js coverage reached 100% lines, branches and functions.
 
 Playwright on Chromium 138.0.7204.0 passed S01–S10 at 1366×900 and touch-emulated 390×844 and 320×680. Checked keyboard focus and Space, accessible labels, touch selection, presets, incomplete responses, invalid counts, changing N from four to one to eight, local and global reset, preserved key and timeline state, viewport fit and console/page errors. No physical devices, screen readers or other engines were tested.
+
+## 2026-12-27 · S11 Read Your Writes
+
+Stacked on [S10 #10](https://github.com/babyplug/SystemScape/pull/10) at 774e278e28af73a443309dfe263509c122d29f01. [Thai guide and trace](docs/S11-read-your-writes.md). Eight independent reads replay the same acknowledged synthetic address change. Both policies share the seeded schedule. Arrival precedes reads and deadline expiry on ties.
+
+Seed 7 picked BBCBBCBC at 0..350 logical ms in steps of 50. With delay and timeout both 120 ms, ordinary reads returned three old and five fresh addresses. Session reads returned eight fresh addresses with 210 ms cumulative wait. A 119 ms timeout caused one expiry, rising to four with C stalled. Expired reads contribute wait and return no address. No real network timing or global consistency claim.
+
+Node 24.24.0 passed syntax checks and 51 tests, including six S11 tests covering all 1,001 seeds, bounds, exact arrival and expiry, stalled propagation, resets and invalid input. Playwright with Chromium 138.0.7204.0 passed S01–S11 at 1366×900 and touch-emulated 390×844 and 320×680, including keyboard and touch controls, labels, validation, ring selection preservation, layout and console checks. No physical device, screen reader or other browser engine tested.
