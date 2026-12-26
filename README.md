@@ -186,6 +186,10 @@ Virtual node แต่ละจุดเป็นตำแหน่งบนว�
 
 [ลองขายสินค้าพร้อมกันจากสองฝั่ง](docs/S15-conflict-playground.md) เริ่มด้วย 10 ชิ้น A ขาย 3 และ B ขาย 4 การเลือกยอดที่ B เขียนล่าสุดเหลือ 6 ส่วนการรวมรายการอิสระเหลือ 3 แม้ส่งรายการ A ซ้ำ ลองขายชิ้นสุดท้ายพร้อมกันเพื่อดูว่าทำไมยอดรวมจึงติดลบได้
 
+## S16 · Weighted Nodes
+
+[ลองถ่วงจำนวน vnode ตามความจุ 1 / 2 / 4](docs/S16-weighted-nodes.md) ที่ seed 0 และ 1,000 คีย์ เพิ่มจาก 24 เป็น 56 ตำแหน่ง มี 529 คีย์เปลี่ยน primary โหลดต่อหน่วยสูงสุดลดจาก 3.18 เป็น 1.33 เท่าของค่าเฉลี่ย ลอง seed 177 เพื่อดูกรณีที่ความไม่สมดุลเพิ่มขึ้น
+
 ## Reproducibility
 
 - The UI supports 1–8 nodes, 0–1,000 keys, 1–32 virtual positions per node in powers of two and an unsigned 32-bit seed. Keep the seed fixed when comparing membership changes.
