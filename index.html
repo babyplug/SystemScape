@@ -15,6 +15,8 @@
     <script defer src="session-view.js"></script>
     <script defer src="repair.js"></script>
     <script defer src="repair-view.js"></script>
+    <script defer src="zones.js"></script>
+    <script defer src="zones-view.js"></script>
   </head>
   <body>
     <header>
@@ -282,6 +284,42 @@
           <p>เวลาตรงกันนับจากเริ่มอ่านจน A/B/C ตรงกันและคงอยู่จนจบเหตุการณ์จำลอง ผู้จำลองเห็นทุกเครื่อง
             แต่ผู้อ่านเห็นเฉพาะเครื่องที่ตอบ การซ่อมไม่รับประกันว่าจะอ่านได้ค่าล่าสุดเสมอ</p>
           <div class="rr-pair" id="rr-events"></div>
+        </div>
+      </section>
+      <section class="panel zones" aria-labelledby="z-title">
+        <div class="top">
+          <h2 id="z-title">Zone-aware Placement · ถ้าล่มทั้งโซนจะเหลือกี่สำเนา?</h2>
+          <button type="button" id="z-reset">↺ ตัวอย่าง A กับ B อยู่โซนเดียวกัน</button>
+        </div>
+        <p>วงแหวนแยก 6 เครื่อง เครื่องละ 16 ตำแหน่ง ทั้งสองวิธีใช้คีย์และ primary เดียวกัน
+          วิธีแรกเลือกเครื่องไม่ซ้ำตามวงแหวน อีกวิธีเลือกโซนใหม่ก่อนแล้วเติมเครื่องที่ข้ามไว้ตามลำดับเดิม</p>
+        <div class="z-map" id="z-map"></div>
+        <div class="z-controls">
+          <label>Seed โซน<input type="number" id="z-seed" min="0" max="4294967295" required aria-describedby="z-error" /></label>
+          <label>จำนวนคีย์โซน<input type="number" id="z-count" min="0" max="1000" required aria-describedby="z-error" /></label>
+          <label>สำเนา RF<input type="number" id="z-rf" min="1" max="8" required aria-describedby="z-error" /></label>
+          <label>ขั้นต่ำ R<input type="number" id="z-required" min="1" max="8" required aria-describedby="z-error" /></label>
+          <label>ปิดโซน<select id="z-outage">
+            <option value="0">เปิดทุกโซน</option><option value="1">1 · A/B</option>
+            <option value="2">2 · C/D</option><option value="3">3 · E/F</option>
+          </select></label>
+        </div>
+        <p>RF รวม primary เลือกได้ 1–8 และ R ตั้งแต่ 1 ถึง RF ปิดโซนหลังวางสำเนาแล้ว ไม่มีการย้ายหรือหาเครื่องแทน</p>
+        <p id="z-error" role="alert" hidden></p>
+        <div id="z-data">
+          <p id="z-summary" role="status"></p>
+          <div id="z-detail">
+            <label>ดูตำแหน่งคีย์<select id="z-key"></select></label>
+            <div id="z-cards" aria-live="polite"></div>
+            <p>★ คือ primary และ × คือเครื่องที่ติดต่อไม่ได้ จำนวนโซนที่ขาดเทียบกับเป้าหมาย RF โซน
+              ส่วนจำนวนสำเนาที่ขาดนับเฉพาะที่วางไม่ได้ก่อนปิดโซน</p>
+            <table>
+              <caption>จำนวนคีย์ตามจำนวนสำเนาที่ติดต่อไม่ได้</caption>
+              <thead><tr><th scope="col">หายไป</th><th scope="col">ตามวงแหวน</th><th scope="col">กระจายโซน</th></tr></thead>
+              <tbody id="z-hist"></tbody>
+            </table>
+          </div>
+          <p>ผ่าน R หมายถึงมีเครื่องที่ยังตอบได้ครบตามจำนวนที่ตั้งไว้ การทดลองนี้ไม่ได้ตรวจเวอร์ชันข้อมูลหรือวัดความพร้อมใช้งานจริง</p>
         </div>
       </section>
       <section class="panel traffic">
