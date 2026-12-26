@@ -1000,6 +1000,70 @@ with sync_playwright() as pw:
         loc("#reset").click()
         assert hs("data").inner_text() == initial_split
         splitting_layout()
+        def rm(key):
+            return loc("#rm-" + key)
+
+        def migration_layout():
+            check_layout()
+            assert loc(".rolling, .rm-scroll, .rolling label, .rolling td, .rolling th").evaluate_all(
+                "els => els.every(el => el.scrollWidth <= el.clientWidth + 1)")
+
+        def rm_pick(key):
+            rm(key).tap() if mobile else rm(key).click()
+
+        loc('#keys [data-id="key-003"] td').last.click()
+        z("key").select_option("key-003")
+        hs("together").click()
+        def before_rolling():
+            return (prior_conflict(), cf("data").inner_text(), wn("data").inner_text(),
+                    hs("data").inner_text(), costs())
+        previous = before_rolling()
+        initial_rolling = rm("data").inner_text()
+        for label in ["ค้างเริ่มต้น (MiB)", "แบนด์วิดท์ (MiB/s)", "กันให้ทราฟฟิกปกติ (%)",
+                      "เพดานต่อชุด (MiB)", "ข้อมูลเพิ่ม (MiB/s)", "เพิ่มนาน (วินาที)", "จำลองถึง (วินาที)"]:
+            assert page.get_by_role("spinbutton", name=label, exact=True).count() == 1
+        assert page.get_by_role("checkbox", name="เพิ่มต่อเนื่องไม่หยุด").count() == 1
+        assert "ย้ายเสร็จใน 6 วินาที" in initial_rolling
+        assert loc("#rm-rows tr").last.locator("td").all_text_contents() == ["5", "0", "5", "5", "0"]
+        migration_layout()
+        if os.getenv("ROLLING_SCREEN"):
+            loc(".rolling").screenshot(path=f"/tmp/rolling-{width}.png")
+        rm("reserve").press("ArrowUp")
+        assert "กันไว้ 6 MiB/s" in rm("budget").inner_text()
+        rm_pick("equal")
+        assert "ค้าง 60 MiB" in rm("result").inner_text() and rm("duration").is_disabled()
+        assert "ระบายยอดค้างเดิมไม่ได้" in rm("warning").inner_text()
+        rm_pick("growing")
+        assert "ค้าง 110 MiB" in rm("result").inner_text()
+        rm_pick("stop")
+        assert "ค้าง 80 MiB" in rm("result").inner_text()
+        assert "ไม่มีงบโอน" in rm("warning").inner_text()
+        rm_pick("reset")
+        rm("backlog").fill("0")
+        rm("continuous").press("Space")
+        assert "ยังไม่เสร็จ" in rm("result").inner_text() and "ค้าง 0 MiB" in rm("result").inner_text()
+        rm("dirty").fill("0")
+        assert "เสร็จใน 0 วินาที" in rm("result").inner_text() and loc(".rm-scroll").is_hidden()
+        rm_pick("reset")
+        for key, maximum in [("backlog", 9999), ("bandwidth", 999), ("reserve", 100), ("batch", 999),
+                             ("dirty", 999), ("duration", 120), ("horizon", 120)]:
+            for bad in ["", "-1", "0.5", str(maximum + 1)]:
+                rm(key).fill(bad)
+                assert rm(key).get_attribute("aria-invalid") == "true"
+                assert rm("error").is_visible() and rm("data").is_hidden()
+                check_layout()
+            rm(key).fill(str(maximum))
+            assert rm("data").is_visible()
+        assert loc("#rm-rows tr").count() == 120 and "129879" in rm("result").inner_text()
+        migration_layout()
+        loc(".rm-scroll").press("End")
+        rm_pick("reset")
+        assert rm("data").inner_text() == initial_rolling
+        assert previous == before_rolling()
+        rm_pick("stop")
+        loc("#reset").click()
+        assert rm("data").inner_text() == initial_rolling
+        migration_layout()
         assert not errors, errors
         page.close()
         print(f"Chromium {browser.version} {width}x{height} passed")

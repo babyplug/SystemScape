@@ -194,6 +194,10 @@ Virtual node แต่ละจุดเป็นตำแหน่งบนว�
 
 [ทดลองแบ่งตัวนับแล้วอ่านผลรวม](docs/S17-hot-key-splitting.md) เมื่อเพิ่ม 1,000 ครั้ง ที่ seed 47 และ 16 vnode ต่อเครื่อง การแบ่ง key-001 เป็น 4 ชาร์ดลดงานเขียนสูงสุดเหลือ 250 ครั้งต่อเครื่อง แต่ต้องอ่าน 4 เครื่อง ลอง key-005 บนวงแหวนเดียวกันเพื่อดูกรณีที่ทั้งสี่ชาร์ดอยู่บน C
 
+## S18 · Rolling Migration
+
+[ลองทยอยย้ายข้อมูลและกันแบนด์วิดท์](docs/S18-rolling-migration.md) เริ่มด้วยงานค้าง 60 MiB มีข้อมูลเพิ่มรวม 20 MiB เมื่อกัน 25% ให้ทราฟฟิกปกติจะเสร็จใน 6 วินาทีจำลอง ลองเพิ่มข้อมูลต่อเนื่องเพื่อดูว่าทำไมคิวว่างจึงยังสรุปไม่ได้ว่าย้ายเสร็จ
+
 ## Reproducibility
 
 - The UI supports 1–8 nodes, 0–1,000 keys, 1–32 virtual positions per node in powers of two and an unsigned 32-bit seed. Keep the seed fixed when comparing membership changes.

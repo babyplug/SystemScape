@@ -167,3 +167,13 @@ With seed 47, 16 vnodes per machine, K = 4 and 1,000 increments, key-001 mapped 
 Node 24.24.0 passed syntax checks and all 89 tests. Six S17 tests include 3,200 workloads checking conservation and physical aggregation, independent one-shard route checks, stable IDs, co-location, sparse writes, bounds, reset and invalid input.
 
 Playwright on Chromium 138.0.7204.0 passed S01–S17 at 1366×900 and touch-emulated 390×844 and 320×680. Checked keyboard, labels, touch, validation, presets, reset, retained prior state, overflow and console errors. No physical device, screen reader or other browser engine tested.
+
+## 2026-12-27 · S18 Rolling Migration
+
+Stacked on [S17 #17](https://github.com/babyplug/SystemScape/pull/17) at c3eb20fdcaee1ef784f269fcf76feb7c5294933e. [Thai tick table and scenarios](docs/S18-rolling-migration.md). The isolated panel accepts a primary migration backlog independently of S08. Whole MiB arrivals precede one capped batch per logical second. Completion requires no pending arrivals.
+
+Default 60 MiB plus four arrivals of 5 MiB drained in 6 simulated seconds with 20 MiB/s bandwidth, 25% reserved and a 16 MiB batch cap. Reserving 0% or 50% yielded 5 or 8 seconds respectively. Continuous 15 or 20 MiB/s arrivals left 60 or 110 MiB after 10 seconds. Reserving 100% left 80 MiB with default arrivals. No wall-clock performance claims.
+
+Node 24.24.0 passed syntax checks and all 96 tests. Seven S18 tests include 3,600 configurations for conservation, reservation rounding, service caps and bounded termination, plus horizon boundaries, temporary zero, validation and reset. rolling.js reached 100% lines, branches and functions.
+
+Playwright on Chromium 138.0.7204.0 passed S01–S18 at 1366×900 and touch-emulated 390×844 and 320×680. Checked keyboard, labels, touch presets, invalid values, 120 rows, reset, preserved S08 and prior state, overflow and console errors. No physical device, screen reader or other browser engine tested.
