@@ -166,6 +166,10 @@ Virtual node แต่ละจุดเป็นตำแหน่งบนว�
 
 ลองกำหนด N = 4, R = W = 2 ให้ A และ B ตอบรับการเขียน แล้วเปลี่ยนชุดอ่านจาก C, D เป็น B, C ดูว่าเหตุใดการอ่านที่สำเร็จทั้งสองครั้งจึงได้คนละเวอร์ชัน ปุ่มตัวอย่างที่สามแสดงกรณีที่ต้องมีเครื่องร่วมกันเมื่อครบเกณฑ์ [ดูตารางตัวอย่างและกรณีเขียนได้บางส่วน](docs/S10-read-write-quorum.md)
 
+## S11 · Read Your Writes
+
+[ลองเปลี่ยนที่อยู่แล้วอ่านทันที](docs/S11-read-your-writes.md) เปรียบเทียบการอ่านปกติกับการรอ v2 ที่เครื่องเดียวกัน ค่าเริ่มต้นอ่านเจอที่อยู่เก่า 3 จาก 8 ครั้ง ส่วนเซสชันได้ที่อยู่ใหม่ครบ 8 ครั้งและรอรวม 210 ms ลองลดเพดานเหลือ 119 ms เพื่อดูครั้งที่หมดเวลา
+
 ## Reproducibility
 
 - The UI supports 1–8 nodes, 0–1,000 keys, 1–32 virtual positions per node in powers of two and an unsigned 32-bit seed. Keep the seed fixed when comparing membership changes.

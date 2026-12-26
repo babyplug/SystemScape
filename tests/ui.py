@@ -595,6 +595,64 @@ with sync_playwright() as pw:
         assert quorum_state() == initial_q
         assert timeline() == initial_timeline
         quorum_layout()
+        def ry(key):
+            return loc("#ry-" + key)
+
+        def address_layout():
+            check_layout()
+            assert loc(".address, .address table, .address td, .address th, .ry-summary div").evaluate_all(
+                "els => els.every(el => el.scrollWidth <= el.clientWidth + 1)")
+
+        def address_state():
+            return (tuple(ry(k).input_value() for k in ["seed", "delay", "timeout"]),
+                    ry("stalled").is_checked(), ry("data").inner_text())
+
+        loc('#keys [data-id="key-003"] td').last.click()
+        before_address = (state(), timeline(), quorum_state())
+        defaults = address_state()
+        for label in ["Seed ที่อยู่", "หน่วง B และ C (ms)", "รอได้สูงสุด (ms)"]:
+            assert page.get_by_role("spinbutton", name=label, exact=True).count() == 1
+        assert page.get_by_role("checkbox", name="C ไม่ได้รับ v2 เลย").count() == 1
+        assert "เก่า 3 · ใหม่ 5" in ry("ordinary").inner_text()
+        assert "ใหม่ 8 · หมดเวลา 0 · รอรวม 210 ms" in ry("session").inner_text()
+        assert loc("#ry-rows tr").first.locator("td").all_inner_texts() == ["0", "B", "v1", "v2", "120"]
+        address_layout()
+        ry("timeout").press("ArrowDown")
+        assert ry("timeout").input_value() == "119"
+        assert "หมดเวลา 1" in ry("session").inner_text()
+        assert loc("#ry-rows .ry-expired").count() == 1
+        trace = ry("trace").inner_text()
+        assert trace.index("หมดเวลา") < trace.index("v2 ถึง B")
+        ry("stalled").press("Space")
+        assert ry("stalled").is_checked()
+        assert "หมดเวลา 4" in ry("session").inner_text()
+        ry("seed").fill("8")
+        assert "C ไม่ได้รับ v2" in ry("trace").inner_text()
+        address_layout()
+        if os.getenv("ADDRESS_SCREEN"):
+            loc(".address").screenshot(path=f"/tmp/address-{width}.png")
+        ry("stalled").tap() if mobile else ry("stalled").click()
+        ry("delay").fill("0")
+        ry("timeout").fill("0")
+        assert loc("#ry-rows .ry-fresh").count() == 16
+        trace = ry("trace").inner_text()
+        assert trace.index("v2 ถึง C") < trace.index("อ่าน C")
+        for k in ["seed", "delay", "timeout"]:
+            for bad in ["", "-1", "0.5", "1001"]:
+                ry(k).fill(bad)
+                assert ry(k).get_attribute("aria-invalid") == "true"
+                assert ry("error").is_visible() and ry("data").is_hidden()
+                check_layout()
+            ry(k).fill("1000")
+            assert ry("data").is_visible()
+        address_layout()
+        ry("reset").tap() if mobile else ry("reset").press("Enter")
+        assert address_state() == defaults
+        assert before_address == (state(), timeline(), quorum_state())
+        ry("seed").fill("0")
+        loc("#reset").click()
+        assert address_state() == defaults
+        address_layout()
         assert not errors, errors
         page.close()
         print(f"Chromium {browser.version} {width}x{height} passed")
