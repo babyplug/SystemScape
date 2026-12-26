@@ -713,6 +713,64 @@ with sync_playwright() as pw:
         loc("#reset").click()
         assert rr("data").inner_text() == initial_repair
         repair_layout()
+        def z(key):
+            return loc("#z-" + key)
+
+        def zone_layout():
+            check_layout()
+            assert loc(".zones, #z-cards > div, .zones label, .zones th").evaluate_all(
+                "els => els.every(el => el.scrollWidth <= el.clientWidth + 1)")
+
+        loc('#keys [data-id="key-003"] td').last.click()
+        before_zones = (state(), timeline(), quorum_state(), address_state(), rr("data").inner_text())
+        initial_zones = z("data").inner_text()
+        assert "ตามวงแหวน 101 · กระจายโซน 120" in initial_zones
+        assert loc("#z-cards [data-down=true]").count() == 3
+        assert "หาย 2 · เหลือ 1 · ไม่ผ่าน R" in initial_zones
+        assert "หาย 1 · เหลือ 2 · ผ่าน R" in initial_zones
+        for label in ["Seed โซน", "จำนวนคีย์โซน", "สำเนา RF", "ขั้นต่ำ R"]:
+            assert page.get_by_role("spinbutton", name=label, exact=True).count() == 1
+        for label in ["ปิดโซน", "ดูตำแหน่งคีย์"]:
+            assert page.get_by_role("combobox", name=label, exact=True).count() == 1
+        zone_layout()
+        if os.getenv("ZONE_SCREEN"):
+            loc(".zones").screenshot(path=f"/tmp/zones-{width}.png")
+        z("key").press("ArrowDown")
+        assert z("key").input_value() == "key-002"
+        for outage, passed in enumerate([120, 101, 90, 85]):
+            z("outage").select_option(str(outage))
+            assert f"ตามวงแหวน {passed} · กระจายโซน 120" in z("summary").inner_text()
+            assert z("key").input_value() == "key-002"
+        z("seed").fill("4294967295")
+        z("rf").fill("8")
+        z("required").fill("8")
+        assert z("cards").inner_text().count("ขาด 2 สำเนา · ขาด 5 โซน") == 2
+        assert loc("#z-hist tr").count() == 7
+        zone_layout()
+        z("rf").fill("3")
+        assert z("required").get_attribute("aria-invalid") == "true"
+        z("required").fill("2")
+        for key, maximum in [("seed", 4294967295), ("count", 1000), ("rf", 8), ("required", 3)]:
+            for bad in ["", "-1", "0.5", str(maximum + 1)]:
+                z(key).fill(bad)
+                assert z(key).get_attribute("aria-invalid") == "true"
+                assert z("error").is_visible() and z("data").is_hidden()
+                check_layout()
+            z(key).fill("3")
+            assert z("data").is_visible()
+        z("count").fill("1000")
+        z("key").select_option("key-1000")
+        z("count").fill("1")
+        assert z("key").input_value() == "key-001"
+        z("count").fill("0")
+        assert z("detail").is_hidden() and "ไม่มีคีย์" in z("summary").inner_text()
+        z("reset").tap() if mobile else z("reset").press("Enter")
+        assert z("data").inner_text() == initial_zones
+        assert before_zones == (state(), timeline(), quorum_state(), address_state(), rr("data").inner_text())
+        z("seed").fill("42")
+        loc("#reset").click()
+        assert z("data").inner_text() == initial_zones
+        zone_layout()
         assert not errors, errors
         page.close()
         print(f"Chromium {browser.version} {width}x{height} passed")

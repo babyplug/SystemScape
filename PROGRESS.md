@@ -117,3 +117,13 @@ Default A v2, B/C v1 returned v2 with two attempts and two applied writes per po
 Node 24.24.0 passed syntax checks and all 59 tests. Eight S12 tests covered all 27 read participation combinations, deadline and arrival ties, rejected writes, no replies, transient agreement, monotonicity and invalid inputs. repair.js reached 100% lines, branches and functions.
 
 Playwright on Chromium 138.0.7204.0 passed S01–S12 at 1366×900 and touch-emulated 390×844 and 320×680. Checked keyboard, labels, touch presets, invalid values, reset, prior panel and key state, overflow and console errors. No physical device, screen reader or other browser engine tested.
+
+## 2026-12-27 · S13 Zone-aware Placement
+
+Stacked on [S12 #12](https://github.com/babyplug/SystemScape/pull/12) at 7c847cd3b952fa88b3968f1c593dadc144e8c507. [Thai guide and outage table](docs/S13-zone-aware-placement.md). The isolated six-node panel reuses Ring.compare and Ring.placement with 16 positions per node. Outages never change assignment.
+
+At seed 0, 120 keys, RF 3 and R 2, losing Z1/Z2/Z3 left 101/90/85 keys meeting R on the ordinary ring and 120/120/120 with zone spread. For Z1 the ordinary loss histogram was 15/86/19/0 keys losing 0/1/2/3 copies versus 0/120/0/0. At R 3 the same Z1 outage left 15 versus zero keys meeting R. Only reachable copy counts are modeled.
+
+Node 24.24.0 passed syntax checks and all 65 tests. Six S13 tests include 24,000 key/seed/RF cases and all valid RF/R combinations across three single-zone outages and no outage. Checked tied positions, wraparound, fallback, physical uniqueness, unchanged primaries, shortfalls, empty sets and invalid input.
+
+Playwright on Chromium 138.0.7204.0 passed S01–S13 at 1366×900 and touch-emulated 390×844 and 320×680. Checked keyboard selection, labels, touch reset, input validation, preserved prior state, layout and console errors. No physical device, screen reader or other browser engine tested.
