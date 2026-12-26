@@ -1064,6 +1064,75 @@ with sync_playwright() as pw:
         loc("#reset").click()
         assert rm("data").inner_text() == initial_rolling
         migration_layout()
+        def lr(key):
+            return loc("#lr-" + key)
+
+        def live_layout():
+            check_layout()
+            assert loc(".reshard, #lr-status, .reshard label, .reshard td, .reshard th").evaluate_all(
+                "els => els.every(el => el.scrollWidth <= el.clientWidth + 1)")
+
+        def live_pick(key):
+            lr(key).tap() if mobile else lr(key).click()
+
+        loc('#keys [data-id="key-003"] td').last.click()
+        z("key").select_option("key-003")
+        rm_pick("growing")
+        previous = (before_rolling(), rm("data").inner_text())
+        initial_live = loc(".reshard").inner_text()
+        assert page.get_by_role("spinbutton", name="ราคาใหม่ (บาท)", exact=True).count() == 1
+        assert page.get_by_role("combobox", name="เลือก SKU", exact=True).count() == 1
+        live_layout()
+        live_pick("switch")
+        assert "ปฏิเสธ" in lr("message").inner_text()
+        for bad in ["", "-1", "1.5", "10000"]:
+            lr("price").fill(bad)
+            lr("write").click()
+            assert lr("error").is_visible() and lr("price").get_attribute("aria-invalid") == "true"
+            assert "แก้ราคา 0/30" in lr("counts").inner_text()
+            live_layout()
+        lr("price").fill("110")
+        live_pick("write")
+        lr("step").press("Enter")
+        lr("key").press("ArrowDown")
+        assert lr("price").input_value() == "200"
+        lr("price").fill("220")
+        live_pick("write")
+        for _ in range(3):
+            live_pick("step")
+        sku = loc("#lr-items tr").nth(1)
+        assert sku.locator("td").all_text_contents() == ["220 · v2", "200 · v1", "200 · v1", "B ตามไม่ทัน"]
+        lr("price").fill("225")
+        live_pick("write")
+        live_pick("step")
+        assert "รอ 1" in lr("counts").inner_text()
+        live_pick("switch")
+        assert "ปฏิเสธ" in lr("message").inner_text()
+        assert "#2 SKU-2" in lr("pending").inner_text()
+        live_layout()
+        if os.getenv("LIVE_SCREEN"):
+            loc(".reshard").screenshot(path=f"/tmp/live-{width}.png")
+        live_pick("step")
+        assert "พร้อมสลับ" in lr("phase").inner_text()
+        lr("price").press("ArrowUp")
+        lr("write").press("Enter")
+        assert "พร้อมสลับ" not in lr("phase").inner_text()
+        live_pick("step")
+        live_pick("switch")
+        assert "อ่านและเขียนที่ B" in lr("phase").inner_text()
+        assert lr("step").is_disabled() and lr("switch").is_disabled()
+        lr("price").fill("9999")
+        live_pick("write")
+        assert sku.locator("td").all_text_contents() == ["226 · v4", "200 · v1", "9999 · v5", "A เก่า"]
+        assert loc("#lr-trace li").count() == 10
+        live_layout()
+        live_pick("reset")
+        assert loc(".reshard").inner_text() == initial_live
+        assert previous == (before_rolling(), rm("data").inner_text())
+        live_pick("step")
+        loc("#reset").click()
+        assert loc(".reshard").inner_text() == initial_live
+        live_layout()
         assert not errors, errors
         page.close()
         print(f"Chromium {browser.version} {width}x{height} passed")

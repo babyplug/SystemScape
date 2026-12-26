@@ -27,6 +27,8 @@
     <script defer src="splitting-view.js"></script>
     <script defer src="rolling.js"></script>
     <script defer src="rolling-view.js"></script>
+    <script defer src="reshard.js"></script>
+    <script defer src="reshard-view.js"></script>
   </head>
   <body>
     <header>
@@ -523,6 +525,42 @@
           <p>คอลัมน์กันไว้เป็นงบสำหรับงานปกติ ไม่ใช่ปริมาณที่ใช้จริง ข้อมูลเพิ่มทุกชุดนับเป็นงานใหม่
             เวลาที่แสดงเป็นผลจำลอง ไม่มีการย้ายข้อมูลจริง</p>
         </div>
+      </section>
+      <section class="panel reshard" aria-labelledby="lr-title">
+        <div class="top">
+          <h2 id="lr-title">Live Resharding · แก้ราคาระหว่างย้ายได้ไหม?</h2>
+          <button id="lr-reset" type="button">↺ เริ่มย้ายใหม่</button>
+        </div>
+        <p>ย้ายสินค้า 3 รายการจาก A ไป B ทีละขั้น ระบบหยุดรอหลังทุกคำสั่ง
+          ลองเริ่มคัดลอก แก้ราคาก่อนคัดลอกครบ แล้วลองสลับเจ้าของทันที</p>
+        <div class="lr-controls">
+          <label>เลือก SKU<select id="lr-key"></select></label>
+          <label>ราคาใหม่ (บาท)<input id="lr-price" type="number" required min="0" max="9999" aria-describedby="lr-help lr-error" /></label>
+          <button id="lr-write" type="button">บันทึกราคา</button>
+        </div>
+        <p id="lr-help">จำนวนเต็ม 0–9999 บาท เปลี่ยนได้ 30 ครั้งต่อรอบ ราคาเดิมไม่เพิ่มเวอร์ชัน</p>
+        <p id="lr-error" role="alert" hidden></p>
+        <div class="lr-controls">
+          <button id="lr-step" type="button">เริ่ม Copy</button>
+          <button id="lr-switch" type="button">สลับเจ้าของ (Cutover)</button>
+        </div>
+        <div id="lr-status" role="status" aria-atomic="true">
+          <strong id="lr-phase"></strong>
+          <p id="lr-counts"></p>
+          <p id="lr-message"></p>
+        </div>
+        <table>
+          <caption>ราคา (บาท) และเวอร์ชัน · snapshot คือค่าตอนเริ่ม Copy</caption>
+          <thead><tr><th scope="col">สินค้า</th><th scope="col">A</th><th scope="col">Snapshot</th><th scope="col">B</th><th scope="col">สถานะ</th></tr></thead>
+          <tbody id="lr-items"></tbody>
+        </table>
+        <div class="lr-lists">
+          <div><strong>รอที่ B · ตามลำดับบันทึก</strong><ol id="lr-pending"></ol></div>
+          <div><strong>ประวัติ 10 ขั้นล่าสุด · ใหม่สุดก่อน</strong><ol id="lr-trace"></ol></div>
+        </div>
+        <p>หลังจับ snapshot การแก้ที่ A ทุกครั้งจะเข้าคิว เมื่อคัดลอกครบจึงตามรายการทีละเหตุการณ์
+          สลับได้เมื่อคิวว่างและทั้งราคาและเวอร์ชันตรงกันทุก SKU จากนั้นอ่านและเขียนที่ B เท่านั้น</p>
+        <p>แบบจำลองผู้เขียนเดียว ตรวจเงื่อนไขและสลับเส้นทางในขั้นเดียว ไม่มีการทำงานพร้อมกันจริงหรือการรับประกันความสอดคล้องของระบบจริง</p>
       </section>
       <section class="panel traffic">
         <h2>จำนวนคีย์กับโหลดคำขอต่อเครื่อง</h2>

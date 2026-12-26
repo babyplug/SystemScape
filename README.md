@@ -198,6 +198,10 @@ Virtual node แต่ละจุดเป็นตำแหน่งบนว�
 
 [ลองทยอยย้ายข้อมูลและกันแบนด์วิดท์](docs/S18-rolling-migration.md) เริ่มด้วยงานค้าง 60 MiB มีข้อมูลเพิ่มรวม 20 MiB เมื่อกัน 25% ให้ทราฟฟิกปกติจะเสร็จใน 6 วินาทีจำลอง ลองเพิ่มข้อมูลต่อเนื่องเพื่อดูว่าทำไมคิวว่างจึงยังสรุปไม่ได้ว่าย้ายเสร็จ
 
+## S19 · Live Resharding
+
+[ลองแก้ราคาระหว่างย้าย SKU จาก A ไป B](docs/S19-live-resharding.md) กดทีละขั้นเพื่อตรวจ snapshot คิวการแก้ราคา และเวอร์ชันของทั้งสองฝั่ง ลองสลับเจ้าของขณะที่ B ตามไม่ทัน แล้วตามรายการให้ครบก่อนลองอีกครั้ง
+
 ## Reproducibility
 
 - The UI supports 1–8 nodes, 0–1,000 keys, 1–32 virtual positions per node in powers of two and an unsigned 32-bit seed. Keep the seed fixed when comparing membership changes.

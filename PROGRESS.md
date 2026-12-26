@@ -177,3 +177,13 @@ Default 60 MiB plus four arrivals of 5 MiB drained in 6 simulated seconds with 2
 Node 24.24.0 passed syntax checks and all 96 tests. Seven S18 tests include 3,600 configurations for conservation, reservation rounding, service caps and bounded termination, plus horizon boundaries, temporary zero, validation and reset. rolling.js reached 100% lines, branches and functions.
 
 Playwright on Chromium 138.0.7204.0 passed S01–S18 at 1366×900 and touch-emulated 390×844 and 320×680. Checked keyboard, labels, touch presets, invalid values, 120 rows, reset, preserved S08 and prior state, overflow and console errors. No physical device, screen reader or other browser engine tested.
+
+## 2026-12-27 · S19 Live Resharding
+
+Stacked on [S18 #18](https://github.com/babyplug/SystemScape/pull/18) at 60eb09713bccaa78bfefc9340deeb4baf4981b3e. [Thai step-through guide](docs/S19-live-resharding.md). Three fixed SKUs, one logical writer, up to 30 price changes and ten recent trace entries. Snapshot capture and log start share one boundary. Copy and catch-up use the same monotonic guard.
+
+Chromium rejected cutover while SKU-2 was 225 v3 at A and 220 v2 at B with one pending update. Another edit revoked readiness. After catch-up to 226 v4 and cutover, a 9999 v5 write reached B alone. This is a sequential in-memory simulation without distributed consistency guarantees.
+
+Node 24.24.0 passed syntax checks and all 102 tests. Six S19 tests exercised boundary edits, partial replay, duplicate and stale records, equal-price version mismatch, blocked and successful barriers, routing, validation, reset and bounded accounting. reshard.js reached 100% lines, branches and functions.
+
+Playwright on Chromium 138.0.7204.0 passed S01–S19 at 1366×900 and touch-emulated 390×844 and 320×680. Checked keyboard, labels, touch, invalid prices, resets, retained prior state, overflow and console errors. No physical device, screen reader or other browser engine tested.
