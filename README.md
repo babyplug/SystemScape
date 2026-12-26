@@ -178,6 +178,10 @@ Virtual node แต่ละจุดเป็นตำแหน่งบนว�
 
 [ลองปิดหนึ่งในสามโซน](docs/S13-zone-aware-placement.md) เปรียบเทียบการวางสำเนา 6 เครื่องด้วย primary เดียวกัน เมื่อปิด Z1 ที่ seed 0, RF 3 และ R 2 การวางตามวงแหวนผ่านเกณฑ์ 101 จาก 120 คีย์ ส่วนการกระจายโซนผ่านครบ 120 คีย์ ลองเพิ่ม R เป็น 3 เพื่อดูว่าผลเปลี่ยนอย่างไร
 
+## S14 · Network Partition
+
+[ลองแบ่งเครือข่ายโดยให้ทุกเครื่องทำงาน](docs/S14-network-partition.md) ใช้สำเนา A/B/E และ R = W = 2 เลือก 4 + 2 แล้วสลับจุดเข้าจาก C เป็น B ฝั่ง ACDF มีสี่เครื่องแต่ถึงสำเนาเดียว ส่วน BE ถึงสองสำเนาจึงผ่านทั้งอ่านและเขียน
+
 ## Reproducibility
 
 - The UI supports 1–8 nodes, 0–1,000 keys, 1–32 virtual positions per node in powers of two and an unsigned 32-bit seed. Keep the seed fixed when comparing membership changes.
