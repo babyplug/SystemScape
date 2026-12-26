@@ -187,3 +187,13 @@ Chromium rejected cutover while SKU-2 was 225 v3 at A and 220 v2 at B with one p
 Node 24.24.0 passed syntax checks and all 102 tests. Six S19 tests exercised boundary edits, partial replay, duplicate and stale records, equal-price version mismatch, blocked and successful barriers, routing, validation, reset and bounded accounting. reshard.js reached 100% lines, branches and functions.
 
 Playwright on Chromium 138.0.7204.0 passed S01–S19 at 1366×900 and touch-emulated 390×844 and 320×680. Checked keyboard, labels, touch, invalid prices, resets, retained prior state, overflow and console errors. No physical device, screen reader or other browser engine tested.
+
+## 2026-12-27 · S20 Rebalance Cooldown
+
+Stacked on [S19 #19](https://github.com/babyplug/SystemScape/pull/19) at 78bd8edc06b1a02ad0b8bb0de772a1b2a4d97eb3. [Thai rules and comparison](docs/S20-rebalance-cooldown.md). Both policies replay the same load and 120 keys on 2–4 machines with 16 stable vnodes each. A wait of two requires three consecutive signals. Overload is assessed after each decision.
+
+At seed 0, alternating 201/199 for ten ticks caused 350 moves and 35 distinct returning keys immediately versus zero moves with waiting. Overload rose from zero to five ticks. For six ticks at 350 followed by six at 180 both policies moved 110 primaries with 46 returning keys, but overload rose from one to five ticks. These are logical counts without actual migration or throughput measurements.
+
+Node 24.24.0 passed syntax checks and all 109 tests. Seven S20 tests cover zero wait, equality, streak resets, bounds, sustained changes, invalid inputs and independent owner history accounting across three seeds and six waits.
+
+Playwright on Chromium 138.0.7204.0 passed S01–S20 at 1366×900 and touch-emulated 390×844 and 320×680. Checked keyboard, labels, touch, presets, validation, reset, prior state, viewport fit and console errors. No physical device, screen reader or other browser engine tested.

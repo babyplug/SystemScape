@@ -202,6 +202,10 @@ Virtual node แต่ละจุดเป็นตำแหน่งบนว�
 
 [ลองแก้ราคาระหว่างย้าย SKU จาก A ไป B](docs/S19-live-resharding.md) กดทีละขั้นเพื่อตรวจ snapshot คิวการแก้ราคา และเวอร์ชันของทั้งสองฝั่ง ลองสลับเจ้าของขณะที่ B ตามไม่ทัน แล้วตามรายการให้ครบก่อนลองอีกครั้ง
 
+## S20 · Rebalance Cooldown
+
+[ลองปรับเครื่องทันทีหรือรอให้โหลดคงทิศทาง](docs/S20-rebalance-cooldown.md) เมื่อโหลดสลับ 201 กับ 199 การรอเพิ่มสองรอบลดการย้าย primary จาก 350 ครั้งเหลือศูนย์ แต่โหลดเกิน 5 จาก 10 รอบ ลองโหลดสูงต่อเนื่องเพื่อดูกรณีที่รอแล้วไม่ได้ลดจำนวนครั้งที่ย้าย
+
 ## Reproducibility
 
 - The UI supports 1–8 nodes, 0–1,000 keys, 1–32 virtual positions per node in powers of two and an unsigned 32-bit seed. Keep the seed fixed when comparing membership changes.
