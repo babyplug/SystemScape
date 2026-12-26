@@ -23,6 +23,8 @@
     <script defer src="conflict-view.js"></script>
     <script defer src="weighted.js"></script>
     <script defer src="weighted-view.js"></script>
+    <script defer src="splitting.js"></script>
+    <script defer src="splitting-view.js"></script>
   </head>
   <body>
     <header>
@@ -436,6 +438,45 @@
           <p id="wn-pairs"></p>
           <p>สมมติว่าทุกคีย์ใช้ทรัพยากรเท่ากัน นับเฉพาะ primary จำนวนคีย์และตำแหน่งเสมือนที่จำกัดทำให้ผลต่างกันตาม seed
             การถ่วงน้ำหนักจึงไม่รับประกันว่าจะสมดุลขึ้นทุกครั้งหรือบอกความเร็วจริงของเครื่อง</p>
+        </div>
+      </section>
+      <section class="panel splitting" aria-labelledby="hs-title">
+        <div class="top">
+          <h2 id="hs-title">Hot Key Splitting · แบ่งตัวนับแล้วเครื่องไหนรับงานหนักสุด?</h2>
+          <button type="button" id="hs-reset">↺ คืนค่ากระจาย 4 เครื่อง</button>
+        </div>
+        <p>วงแหวนแยก A–D ใช้คีย์หลักและชุดคำสั่งเดียวกันทั้งสองแบบ ทุกคำสั่งเพิ่ม 1 ที่ชาร์ดเดียว
+          วนจากชาร์ด 0 ถึง K−1 หลังเขียนครบจึงอ่านทุกชาร์ดมาบวกกัน</p>
+        <div class="hs-controls">
+          <label>คีย์ตัวนับ<select id="hs-key"></select></label>
+          <label>จำนวนชาร์ด K<input id="hs-parts" type="number" required min="1" max="32" aria-describedby="hs-help hs-error" /></label>
+          <label>จำนวนครั้งที่เพิ่ม<input id="hs-writes" type="number" required min="0" max="100000" aria-describedby="hs-help hs-error" /></label>
+          <label>Seed ตัวนับ<input id="hs-seed" type="number" required min="0" max="4294967295" aria-describedby="hs-error" /></label>
+          <label>vnode ต่อเครื่อง<input id="hs-copies" type="number" required min="1" max="64" aria-describedby="hs-help hs-error" /></label>
+          <button type="button" id="hs-together">ลอง 4 ชาร์ดอยู่เครื่องเดียว</button>
+        </div>
+        <p id="hs-help">จำนวนเต็ม K 1–32 เพิ่ม 0–100000 ครั้ง และ vnode 1–64 ต่อเครื่อง ชาร์ด 0 ใช้ชื่อคีย์เดิม
+          ชาร์ดอื่นต่อท้ายด้วย # และลำดับชาร์ด</p>
+        <p id="hs-error" role="alert" hidden></p>
+        <div id="hs-data">
+          <div role="status" aria-atomic="true">
+            <div id="hs-results"></div>
+            <p id="hs-note"></p>
+          </div>
+          <table>
+            <caption>จำนวนครั้งที่เขียนต่อเครื่องจริง</caption>
+            <thead><tr><th scope="col">เครื่อง</th><th scope="col">ไม่แบ่ง</th><th scope="col">หลังแบ่ง</th><th scope="col">ชาร์ดที่ถือหลังแบ่ง</th></tr></thead>
+            <tbody id="hs-nodes"></tbody>
+          </table>
+          <details open>
+            <summary>ตำแหน่งและค่าของแต่ละชาร์ดหลังแบ่ง</summary>
+            <table>
+              <thead><tr><th scope="col">ID ชาร์ด</th><th scope="col">เครื่อง</th><th scope="col">ค่าที่อ่าน</th></tr></thead>
+              <tbody id="hs-shards"></tbody>
+            </table>
+          </details>
+          <p>การอ่านรวมแตะทุกชาร์ดแม้ค่าจะเป็นศูนย์ จำนวนเครื่องที่อ่านนับเครื่องซ้ำเพียงครั้งเดียว
+            แบบจำลองนับคำสั่ง ไม่วัดความเร็วจริง และไม่รับประกันว่าจะอ่านทุกชาร์ด ณ เวลาเดียวกันหากมีการเขียนพร้อมกัน</p>
         </div>
       </section>
       <section class="panel traffic">

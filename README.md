@@ -190,6 +190,10 @@ Virtual node แต่ละจุดเป็นตำแหน่งบนว�
 
 [ลองถ่วงจำนวน vnode ตามความจุ 1 / 2 / 4](docs/S16-weighted-nodes.md) ที่ seed 0 และ 1,000 คีย์ เพิ่มจาก 24 เป็น 56 ตำแหน่ง มี 529 คีย์เปลี่ยน primary โหลดต่อหน่วยสูงสุดลดจาก 3.18 เป็น 1.33 เท่าของค่าเฉลี่ย ลอง seed 177 เพื่อดูกรณีที่ความไม่สมดุลเพิ่มขึ้น
 
+## S17 · Hot Key Splitting
+
+[ทดลองแบ่งตัวนับแล้วอ่านผลรวม](docs/S17-hot-key-splitting.md) เมื่อเพิ่ม 1,000 ครั้ง ที่ seed 47 และ 16 vnode ต่อเครื่อง การแบ่ง key-001 เป็น 4 ชาร์ดลดงานเขียนสูงสุดเหลือ 250 ครั้งต่อเครื่อง แต่ต้องอ่าน 4 เครื่อง ลอง key-005 บนวงแหวนเดียวกันเพื่อดูกรณีที่ทั้งสี่ชาร์ดอยู่บน C
+
 ## Reproducibility
 
 - The UI supports 1–8 nodes, 0–1,000 keys, 1–32 virtual positions per node in powers of two and an unsigned 32-bit seed. Keep the seed fixed when comparing membership changes.
