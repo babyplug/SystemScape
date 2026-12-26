@@ -25,6 +25,8 @@
     <script defer src="weighted-view.js"></script>
     <script defer src="splitting.js"></script>
     <script defer src="splitting-view.js"></script>
+    <script defer src="rolling.js"></script>
+    <script defer src="rolling-view.js"></script>
   </head>
   <body>
     <header>
@@ -477,6 +479,49 @@
           </details>
           <p>การอ่านรวมแตะทุกชาร์ดแม้ค่าจะเป็นศูนย์ จำนวนเครื่องที่อ่านนับเครื่องซ้ำเพียงครั้งเดียว
             แบบจำลองนับคำสั่ง ไม่วัดความเร็วจริง และไม่รับประกันว่าจะอ่านทุกชาร์ด ณ เวลาเดียวกันหากมีการเขียนพร้อมกัน</p>
+        </div>
+      </section>
+      <section class="panel rolling" aria-labelledby="rm-title">
+        <div class="top">
+          <h2 id="rm-title">Rolling Migration · ทยอยย้ายข้อมูลทันไหม?</h2>
+          <button id="rm-reset" type="button">↺ คืนค่าย้ายข้อมูล</button>
+        </div>
+        <p>ตั้งปริมาณข้อมูลของคีย์ที่เปลี่ยน primary เอง แยกจากวงแหวนและงบย้ายชาร์ด
+          ทุกวินาทีรับข้อมูลที่ต้องย้ายเพิ่มก่อน แล้วจึงโอนหนึ่งชุดโดยกันแบนด์วิดท์ให้ทราฟฟิกปกติ</p>
+        <div class="rm-presets" role="group" aria-label="ตัวอย่างย้ายข้อมูล">
+          <button id="rm-equal" type="button">เข้าเท่าที่โอนได้</button>
+          <button id="rm-growing" type="button">เข้าเร็วกว่าโอน</button>
+          <button id="rm-stop" type="button">กันไว้ 100%</button>
+        </div>
+        <div class="rm-controls">
+          <label>ค้างเริ่มต้น (MiB)<input id="rm-backlog" type="number" required min="0" max="9999" aria-describedby="rm-error" /></label>
+          <label>แบนด์วิดท์ (MiB/s)<input id="rm-bandwidth" type="number" required min="0" max="999" aria-describedby="rm-error" /></label>
+          <label>กันให้ทราฟฟิกปกติ (%)<input id="rm-reserve" type="number" required min="0" max="100" aria-describedby="rm-error" /></label>
+          <label>เพดานต่อชุด (MiB)<input id="rm-batch" type="number" required min="0" max="999" aria-describedby="rm-error" /></label>
+          <label>ข้อมูลเพิ่ม (MiB/s)<input id="rm-dirty" type="number" required min="0" max="999" aria-describedby="rm-error" /></label>
+          <label>เพิ่มนาน (วินาที)<input id="rm-duration" type="number" required min="0" max="120" aria-describedby="rm-error" /></label>
+          <label><input id="rm-continuous" type="checkbox" /> เพิ่มต่อเนื่องไม่หยุด</label>
+          <label>จำลองถึง (วินาที)<input id="rm-horizon" type="number" required min="0" max="120" aria-describedby="rm-error" /></label>
+        </div>
+        <p>คิดเป็นจำนวนเต็ม MiB ปัดส่วนที่กันไว้ขึ้น แล้วโอนได้ไม่เกินงบที่เหลือ เพดานต่อชุด และข้อมูลที่มี
+          ถือว่าเสร็จเมื่อคิวว่างและไม่มีข้อมูลใหม่รอเข้าอีก</p>
+        <p id="rm-error" role="alert" hidden></p>
+        <div id="rm-data">
+          <div id="rm-status" role="status" aria-atomic="true">
+            <strong id="rm-result"></strong>
+            <p id="rm-budget"></p>
+            <p id="rm-totals"></p>
+            <p id="rm-warning" hidden></p>
+          </div>
+          <div class="rm-scroll" tabindex="0" role="region" aria-label="ตารางย้ายข้อมูลรายวินาที">
+            <table>
+              <caption>แต่ละวินาที · ปริมาณเป็น MiB</caption>
+              <thead><tr><th scope="col">วินาที</th><th scope="col">ค้างต้น</th><th scope="col">เข้า</th><th scope="col">กันไว้</th><th scope="col">โอน</th><th scope="col">ค้างท้าย</th></tr></thead>
+              <tbody id="rm-rows"></tbody>
+            </table>
+          </div>
+          <p>คอลัมน์กันไว้เป็นงบสำหรับงานปกติ ไม่ใช่ปริมาณที่ใช้จริง ข้อมูลเพิ่มทุกชุดนับเป็นงานใหม่
+            เวลาที่แสดงเป็นผลจำลอง ไม่มีการย้ายข้อมูลจริง</p>
         </div>
       </section>
       <section class="panel traffic">

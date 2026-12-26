@@ -1083,3 +1083,31 @@ footer {
   .hs-controls label { width: 100%; justify-content: space-between; }
   #hs-results { grid-template-columns: 1fr; }
 }
+
+/* S18 · bounded migration timeline */
+.rolling { margin: 16px 0; font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rolling .top, .rm-controls, .rm-presets { display: flex; flex-wrap: wrap; gap: 10px; }
+.rm-controls, .rm-presets, #rm-status, .rm-scroll { margin-top: 12px; }
+.rm-controls { column-gap: 20px; }
+.rolling :is(input, button, label) { min-height: 44px; }
+.rolling input { width: 78px; font-size: 16px; }
+.rolling [type="checkbox"] { width: 22px; accent-color: #126856; }
+.rolling [aria-invalid="true"] { border-color: #ab3825; }
+#rm-status { background: #e5f6ed; color: #095346; border-radius: 10px; padding: 12px; }
+#rm-status p { margin: 5px 0 0; color: #15393b; }
+#rm-error, #rm-status #rm-warning { color: #922b1d; font-weight: 650; }
+.rm-scroll { overflow-y: auto; max-height: 360px; }
+.rolling table { table-layout: fixed; font: inherit; }
+.rolling caption { padding-bottom: 8px; }
+.rolling :is(th, td) { white-space: normal; text-align: center; padding: 6px 0; font-size: 14px; }
+.rolling thead th { background: #15393b; color: white; z-index: 1; }
+.rolling tbody th { position: static; }
+.rolling td:last-child { color: #095346; background: #eff8f4; font-weight: 700; }
+@media (max-width: 640px) {
+  .rm-controls label { width: 100%; justify-content: space-between; }
+  .rm-controls label:has([type="checkbox"]) { justify-content: flex-start; }
+  .rm-presets button { flex: 1 0 auto; padding-inline: 8px; }
+  .rolling :is(th, td) { font-size: 12px; }
+  .rolling thead th:first-child { width: 12%; }
+  .rolling thead th:nth-child(2), .rolling thead th:last-child { width: 20%; }
+}
