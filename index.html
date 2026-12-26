@@ -29,6 +29,8 @@
     <script defer src="rolling-view.js"></script>
     <script defer src="reshard.js"></script>
     <script defer src="reshard-view.js"></script>
+    <script defer src="cooldown.js"></script>
+    <script defer src="cooldown-view.js"></script>
   </head>
   <body>
     <header>
@@ -561,6 +563,39 @@
         <p>หลังจับ snapshot การแก้ที่ A ทุกครั้งจะเข้าคิว เมื่อคัดลอกครบจึงตามรายการทีละเหตุการณ์
           สลับได้เมื่อคิวว่างและทั้งราคาและเวอร์ชันตรงกันทุก SKU จากนั้นอ่านและเขียนที่ B เท่านั้น</p>
         <p>แบบจำลองผู้เขียนเดียว ตรวจเงื่อนไขและสลับเส้นทางในขั้นเดียว ไม่มีการทำงานพร้อมกันจริงหรือการรับประกันความสอดคล้องของระบบจริง</p>
+      </section>
+      <section class="panel cooldown" aria-labelledby="cd-title">
+        <div class="top">
+          <h2 id="cd-title">Rebalance Cooldown · รอก่อนปรับจำนวนเครื่องดีไหม?</h2>
+          <button id="cd-reset" type="button">↺ คืนค่าโหลด</button>
+        </div>
+        <p>เริ่มที่ A/B เครื่องละ 100 หน่วย ใช้ 2–4 เครื่อง เครื่องละ 16 vnode
+          ทั้งสองแบบใช้วงแหวนจำลองชุดเดียวกันและคีย์เดิม 120 คีย์ แยกจากแผงอื่น</p>
+        <div class="cd-controls">
+          <button id="cd-wave" type="button">โหลดแกว่ง</button>
+          <button id="cd-spike" type="button">โหลดสูงต่อเนื่อง</button>
+          <label>รอเพิ่ม (รอบ)<input id="cd-wait" type="number" required min="0" max="5" aria-describedby="cd-help cd-error" /></label>
+          <label>Seed โหลด<input id="cd-seed" type="number" required min="0" max="4294967295" aria-describedby="cd-error" /></label>
+          <label>ติดตามคีย์<select id="cd-key"></select></label>
+        </div>
+        <label class="cd-sequence">โหลดแต่ละรอบ<input id="cd-loads" type="text" maxlength="120" spellcheck="false" aria-describedby="cd-help cd-error" /></label>
+        <p id="cd-help">ใส่โหลดจำนวนเต็ม 0–999 คั่นด้วยจุลภาค 1–20 รอบ รอเพิ่ม 0–5 รอบ
+          ถ้าตั้ง 2 ต้องเข้าเงื่อนไขเดิม 3 รอบติดกัน ถ้าตั้ง 0 ปรับทันที</p>
+        <p>เพิ่มหนึ่งเครื่องเมื่อโหลดเกินกำลัง ลดหนึ่งเครื่องเมื่อเอาออกแล้วยังรับไหวรวมถึงกรณีพอดี
+          เริ่มนับใหม่เมื่อเงื่อนไขเปลี่ยน หายไป หรือปรับแล้ว ตรวจโหลดเกินหลังปรับ</p>
+        <p id="cd-error" role="alert" hidden></p>
+        <div id="cd-data">
+          <div id="cd-results" role="status" aria-atomic="true"></div>
+          <p>ย้ายทุกครั้งที่ primary เปลี่ยน คีย์ที่ย้ายกลับนับครั้งเดียวต่อคีย์เมื่อพบเส้นทาง X → Y → X
+            โดยข้ามรอบที่คีย์อยู่เครื่องเดิม</p>
+          <table>
+            <caption id="cd-caption"></caption>
+            <thead><tr><th scope="col">รอบ</th><th scope="col">โหลด</th><th scope="col">ทันที</th><th scope="col">รอก่อน</th></tr></thead>
+            <tbody id="cd-rows"></tbody>
+          </table>
+          <p>การรออาจลดการย้ายแต่เพิ่มรอบที่โหลดเกิน ตัวเลขเป็นกำลังรวมสมมติ ไม่วัด throughput จริง
+            และไม่จำลองเวลาย้ายข้อมูลหรือเวลาที่ใช้เปิดเครื่อง</p>
+        </div>
       </section>
       <section class="panel traffic">
         <h2>จำนวนคีย์กับโหลดคำขอต่อเครื่อง</h2>

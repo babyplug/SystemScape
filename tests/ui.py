@@ -1133,6 +1133,60 @@ with sync_playwright() as pw:
         loc("#reset").click()
         assert loc(".reshard").inner_text() == initial_live
         live_layout()
+        def cd(key):
+            return loc("#cd-" + key)
+
+        def cooldown_layout():
+            check_layout()
+            assert loc(".cooldown, #cd-results > div, .cooldown label, .cooldown td, .cooldown th").evaluate_all(
+                "els => els.every(el => el.scrollWidth <= el.clientWidth + 1)")
+
+        def cd_pick(key):
+            cd(key).tap() if mobile else cd(key).click()
+
+        loc('#keys [data-id="key-003"] td').last.click()
+        z("key").select_option("key-003")
+        live_pick("step")
+        previous = (before_rolling(), rm("data").inner_text(), loc(".reshard").inner_text())
+        initial_cd = cd("data").inner_text()
+        for role, label in [("spinbutton", "รอเพิ่ม (รอบ)"), ("spinbutton", "Seed โหลด"),
+                            ("combobox", "ติดตามคีย์"), ("textbox", "โหลดแต่ละรอบ")]:
+            assert page.get_by_role(role, name=label, exact=True).count() == 1
+        assert "ย้าย 350 ครั้ง" in initial_cd and "ย้ายกลับ 35 คีย์" in initial_cd
+        assert "โหลดเกิน 5/10 รอบ" in initial_cd and "key-004 เริ่มที่ B" in initial_cd
+        cooldown_layout()
+        if os.getenv("COOLDOWN_SCREEN"):
+            loc(".cooldown").screenshot(path=f"/tmp/cooldown-{width}.png")
+        cd("key").press("ArrowDown")
+        cd_pick("spike")
+        assert "key-005" in cd("caption").inner_text()
+        assert cd("results").inner_text().count("ย้าย 110 ครั้ง") == 2
+        assert "โหลดเกิน 1/12" in cd("results").inner_text()
+        cd("wait").fill("0")
+        assert loc("#cd-rows tr").evaluate_all(
+            "rows => rows.every(row => row.cells[2].innerText === row.cells[3].innerText)")
+        cd("wait").press("ArrowUp")
+        cd_pick("wave")
+        assert "key-005" in cd("caption").inner_text()
+        for name, bads, good in [("wait", ["", "6", "0.5", "-1"], "5"),
+                                 ("seed", ["", "-1", "4294967296", "1.5"], "4294967295"),
+                                 ("loads", ["", "1,", "2,,3", "1.5", "1000", "-1", "x", "1,"*20+"2"], "999,"*19+"999")]:
+            for bad in bads:
+                cd(name).fill(bad)
+                assert cd(name).get_attribute("aria-invalid") == "true"
+                assert cd("error").is_visible() and cd("data").is_hidden()
+                check_layout()
+            cd(name).fill(good)
+            assert cd("data").is_visible()
+        assert loc("#cd-rows tr").count() == 20
+        cooldown_layout()
+        cd_pick("reset")
+        assert cd("data").inner_text() == initial_cd
+        assert previous == (before_rolling(), rm("data").inner_text(), loc(".reshard").inner_text())
+        cd_pick("spike")
+        loc("#reset").click()
+        assert cd("data").inner_text() == initial_cd
+        cooldown_layout()
         assert not errors, errors
         page.close()
         print(f"Chromium {browser.version} {width}x{height} passed")
