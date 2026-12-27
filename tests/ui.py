@@ -1246,6 +1246,65 @@ with sync_playwright() as pw:
         loc("#reset").click()
         assert cc("data").inner_text() == initial_cache
         cache_layout()
+        def rt(key):
+            return loc("#rt-" + key)
+
+        def routing_layout():
+            check_layout()
+            assert loc(".routing, #rt-cards > div, .routing label, .routing td, .routing th").evaluate_all(
+                "els => els.every(el => el.scrollWidth <= el.clientWidth + 1)")
+
+        def rt_pick(key):
+            rt(key).tap() if mobile else rt(key).click()
+
+        loc('#keys [data-id="key-003"] td').last.click()
+        z("key").select_option("key-003")
+        cc_pick("small")
+        previous = (before_rolling(), rm("data").inner_text(), loc(".reshard").inner_text(),
+                    cd("data").inner_text(), cc("data").inner_text())
+        def routing_state():
+            return (rt("summary").inner_text(), rt("results").inner_text(), rt("id").input_value(), rt("cards").inner_text())
+        initial_rt = routing_state()
+        for label in ["Seed คำขอ", "จำนวนคำขอ", "ระยะห่างเฉลี่ยจำลอง"] + [
+                f"{field} {node} (ms)" for field in ["ทำงาน", "เครือข่าย"] for node in "ABC"]:
+            assert page.get_by_role("spinbutton", name=label, exact=True).count() == 1
+        assert page.get_by_role("combobox", name="ติดตามคำขอ", exact=True).count() == 1
+        assert loc("#rt-results tr td:last-child").all_text_contents() == ["935", "4476", "37"]
+        assert "28 + 18 + 1 = 47" in rt("cards").inner_text()
+        routing_layout()
+        if os.getenv("ROUTE_SCREEN"):
+            loc(".routing").screenshot(path=f"/tmp/route-{width}.png")
+        rt("id").press("ArrowDown")
+        assert rt("id").input_value() == "4"
+        rt_pick("burst")
+        assert loc("#rt-results tr td:last-child").all_text_contents() == ["108", "25", "108"]
+        assert "คิวสั้นสุด → C" in rt("cards").inner_text()
+        rt("count").fill("0")
+        assert "ไม่มีคำขอ" in rt("summary").inner_text() and rt("detail").is_hidden()
+        assert loc("#rt-results tr td:last-child").all_text_contents() == ["—"] * 3
+        for name, low, high in [("count", 0, 1000), ("gap", 0, 20), ("seed", 0, 4294967295)] + [
+                (k, 1, 100) for k in "abc"] + [("n"+k, 0, 100) for k in "abc"]:
+            for bad in ["", str(low - 1), "1.5", str(high + 1)]:
+                rt(name).fill(bad)
+                assert rt(name).get_attribute("aria-invalid") == "true"
+                assert rt("error").is_visible() and rt("data").is_hidden()
+                check_layout()
+            rt(name).fill(str(high))
+            assert rt("data").is_visible()
+        rt("gap").fill("0")
+        rt("id").select_option("1000")
+        assert "99900 + 100 + 100 = 100100" in rt("cards").inner_text()
+        routing_layout()
+        rt("count").fill("5")
+        assert rt("id").input_value() == "5"
+        rt_pick("reset")
+        assert routing_state() == initial_rt
+        assert previous == (before_rolling(), rm("data").inner_text(), loc(".reshard").inner_text(),
+                            cd("data").inner_text(), cc("data").inner_text())
+        rt_pick("burst")
+        loc("#reset").click()
+        assert routing_state() == initial_rt
+        routing_layout()
         assert not errors, errors
         page.close()
         print(f"Chromium {browser.version} {width}x{height} passed")

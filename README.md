@@ -210,6 +210,10 @@ Virtual node แต่ละจุดเป็นตำแหน่งบนว�
 
 [ลองอุ่นแคชก่อนเปิดรับงาน](docs/S21-cold-cache-after-scale-out.md) ที่ seed 3 การอุ่น 8 คีย์ลดจำนวนอ่านฐานข้อมูลสูงสุดช่วงรับงานจาก 9 เหลือ 4 ครั้งต่อรอบ แต่ยอดอ่านรวมเพิ่มจาก 26 เป็น 27 ครั้ง ลองอุ่นทุกคีย์ที่ย้ายเพื่อดูภาระในรอบอุ่น
 
+## S22 · Replica Routing
+
+[เทียบการสุ่ม เลือกเครื่องใกล้ และเลือกคิวสั้น](docs/S22-replica-routing.md) ติดตามคำขอ #3 เพื่อแยกเวลารอคิว เวลาทำงาน และเวลาเครือข่าย แล้วลองส่งหกคำขอพร้อมกันเพื่อดูว่าทำไมเครื่องไกลที่คิวว่างจึงอาจตอบช้ากว่าเครื่องใกล้ที่มีงานรอ
+
 ## Reproducibility
 
 - The UI supports 1–8 nodes, 0–1,000 keys, 1–32 virtual positions per node in powers of two and an unsigned 32-bit seed. Keep the seed fixed when comparing membership changes.

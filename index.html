@@ -33,6 +33,8 @@
     <script defer src="cooldown-view.js"></script>
     <script defer src="cold-cache.js"></script>
     <script defer src="cold-cache-view.js"></script>
+    <script defer src="routing.js"></script>
+    <script defer src="routing-view.js"></script>
   </head>
   <body>
     <header>
@@ -635,6 +637,41 @@
           </table>
           <p>ต้นทุนเริ่มต้นของ A/B เหมือนกันและอยู่นอกช่วงนับ การอุ่นอาจเลื่อนภาระไปก่อนเปิดรับงานหรืออ่านคีย์ที่ไม่มีคนขอ
             ผลเป็นจำนวนครั้งจำลอง ไม่ใช่ความเร็วหรือเวลาตอบจริง</p>
+        </div>
+      </section>
+      <section class="panel routing" aria-labelledby="rt-title">
+        <div class="top">
+          <h2 id="rt-title">Replica Routing · เครื่องใกล้สุดตอบเร็วสุดไหม?</h2>
+          <button id="rt-reset" type="button">↺ ใกล้แต่ช้า</button>
+        </div>
+        <p>ส่งคำขออ่านชุดเดียวกันไปยังสำเนา A/B/C โดยเลือกเพียงหนึ่งเครื่องต่อคำขอ
+          ลองดูว่า A ที่อยู่ใกล้แต่ใช้เวลาทำงานนานจะสะสมคิวเท่าไร</p>
+        <div class="rt-controls">
+          <button id="rt-burst" type="button">งานพร้อมกัน · เครื่องไกลมีค่าหน่วงสูง</button>
+          <label>Seed คำขอ<input id="rt-seed" type="number" required min="0" max="4294967295" aria-describedby="rt-error" /></label>
+          <label>จำนวนคำขอ<input id="rt-count" type="number" required min="0" max="1000" aria-describedby="rt-error" /></label>
+          <label>ระยะห่างเฉลี่ยจำลอง<input id="rt-gap" type="number" required min="0" max="20" aria-describedby="rt-help rt-error" /></label>
+        </div>
+        <div id="rt-nodes"></div>
+        <p id="rt-help">ใช้จำนวนเต็มหน่วย ms สุ่มช่วงห่างตั้งแต่ 0 ถึงสองเท่าของค่าที่ตั้งไว้
+          แต่ละเครื่องทำทีละงานตามลำดับเข้า เมื่อทำเสร็จแล้วจึงบวกเวลาเครือข่ายโดยไม่กักเครื่องไว้</p>
+        <p>เลือกใกล้สุดด้วยเวลาเครือข่ายต่ำสุด คิวสั้นสุดนับงานรอและงานที่กำลังทำ
+          สมมติว่าเห็นคิวทันที เมื่อเท่ากันเลือก A ก่อน B ก่อน C ที่เวลาเดียวกันเอางานที่เสร็จออกก่อนแล้วรับตาม ID</p>
+        <p id="rt-error" role="alert" hidden></p>
+        <div id="rt-data">
+          <p id="rt-summary" role="status"></p>
+          <table>
+            <caption>จำนวนคำขอและสัดส่วนต่อเครื่อง · p99 รวม (ms)</caption>
+            <thead><tr><th scope="col">วิธี</th><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th><th scope="col">p99</th></tr></thead>
+            <tbody id="rt-results"></tbody>
+          </table>
+          <div id="rt-detail">
+            <label>ติดตามคำขอ<select id="rt-id"></select></label>
+            <p id="rt-offer"></p>
+            <div id="rt-cards"></div>
+          </div>
+          <p>เรียงเวลาตอบจากน้อยไปมากแล้วเลือกอันดับที่ปัด 0.99 × จำนวนคำขอขึ้น
+            ระบบจริงอาจเห็นคิวล่าช้า และคิวสั้นอาจอยู่ไกล ผลนี้เป็นเวลาจำลองเท่านั้น</p>
         </div>
       </section>
       <section class="panel traffic">
