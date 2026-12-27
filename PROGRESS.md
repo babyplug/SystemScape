@@ -197,3 +197,13 @@ At seed 0, alternating 201/199 for ten ticks caused 350 moves and 35 distinct re
 Node 24.24.0 passed syntax checks and all 109 tests. Seven S20 tests cover zero wait, equality, streak resets, bounds, sustained changes, invalid inputs and independent owner history accounting across three seeds and six waits.
 
 Playwright on Chromium 138.0.7204.0 passed S01–S20 at 1366×900 and touch-emulated 390×844 and 320×680. Checked keyboard, labels, touch, presets, validation, reset, prior state, viewport fit and console errors. No physical device, screen reader or other browser engine tested.
+
+## 2026-12-27 · S21 Cold Cache After Scale-out
+
+Stacked on [S20 #20](https://github.com/babyplug/SystemScape/pull/20) at 342357f83d1dd87f30e54afa5105de3754b21c31. [Thai examples and assumptions](docs/S21-cold-cache-after-scale-out.md). Replay one seeded, popularity-weighted sequence on a shared A/B to A/B/C mapping. Both runs start with identical A/B caches. Charge all prewarming reads in tick zero.
+
+Seed 3 moved 36 of 120 keys. Across 12 ticks of 50 requests, prewarming eight keys reduced demand reads from 26 to 19 but raised total reads from 26 to 27. Peak demand fell from 9 to 4, overall peak from 9 to 8. Two consecutive ticks with at least 90% hits were first confirmed at tick 3 versus 2. Warming all moved keys peaked at 36. Two-slot caches did not recover. Logical counts only.
+
+Node 24.24.0 passed syntax checks and 115 tests. Six S21 tests include an independent array-based LRU replay across 288 configurations, accounting, shared routing, zero cases, deterministic ties, threshold equality and validation.
+
+Playwright on Chromium 138.0.7204.0 passed S01–S21 at 1366×900 and touch-emulated 390×844 and 320×680. Checked keyboard, touch, accessible labels, validation, presets, reset, retained key and prior panels, overflow and console errors. No physical device, screen reader or other browser engine tested.

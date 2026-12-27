@@ -31,6 +31,8 @@
     <script defer src="reshard-view.js"></script>
     <script defer src="cooldown.js"></script>
     <script defer src="cooldown-view.js"></script>
+    <script defer src="cold-cache.js"></script>
+    <script defer src="cold-cache-view.js"></script>
   </head>
   <body>
     <header>
@@ -595,6 +597,44 @@
           </table>
           <p>การรออาจลดการย้ายแต่เพิ่มรอบที่โหลดเกิน ตัวเลขเป็นกำลังรวมสมมติ ไม่วัด throughput จริง
             และไม่จำลองเวลาย้ายข้อมูลหรือเวลาที่ใช้เปิดเครื่อง</p>
+        </div>
+      </section>
+      <section class="panel cold-cache" aria-labelledby="cc-title">
+        <div class="top">
+          <h2 id="cc-title">Cold Cache After Scale-out · อุ่นแคชก่อนรับงานคุ้มไหม?</h2>
+          <button id="cc-reset" type="button">↺ คืนค่าแคช</button>
+        </div>
+        <p>เพิ่ม C เข้าในวงแหวน A/B ที่มีแคชอุ่นอยู่แล้ว เปรียบเทียบการส่งงานให้ C ที่ว่างกับการโหลดคีย์ยอดนิยมที่ย้ายมา C ก่อน
+          ใช้ตำแหน่งและคำขอชุดเดียวกันทั้งสองวิธี แยกจากวงแหวนด้านบน</p>
+        <div class="cc-controls">
+          <label>Seed แคช<input id="cc-seed" type="number" required min="0" max="4294967295" aria-describedby="cc-error" /></label>
+          <label>จำนวนคีย์แคช<input id="cc-count" type="number" required min="0" max="200" aria-describedby="cc-help cc-error" /></label>
+          <label>ช่องต่อเครื่อง<input id="cc-capacity" type="number" required min="0" max="200" aria-describedby="cc-help cc-error" /></label>
+          <label>งบอุ่น C (คีย์)<input id="cc-budget" type="number" required min="0" max="200" aria-describedby="cc-help cc-error" /></label>
+          <button type="button" id="cc-all">อุ่นครบทุกคีย์ที่ย้าย</button>
+          <button type="button" id="cc-small">เหลือแค่ 2 ช่อง</button>
+        </div>
+        <p id="cc-help">ใส่จำนวนเต็ม 0–200 สำหรับคีย์ ช่อง และงบ คีย์ยอดนิยมกลุ่มแรก 20% มีน้ำหนัก 16 เท่า
+          ถ้านิยมเท่ากันให้เลือก ID น้อยก่อน แคชเต็มจะนำคีย์ที่ไม่ได้ใช้นานที่สุดออก</p>
+        <div id="cc-error" role="alert" hidden></div>
+        <div id="cc-data">
+          <div role="status" aria-atomic="true">
+            <p id="cc-work"></p>
+            <div id="cc-results"></div>
+          </div>
+          <p>รอบ 0 อ่านฐานข้อมูลเพื่ออุ่น C ทั้งหมดในรอบเดียว หลังเปิดรับงาน การหาไม่เจอแต่ละครั้งอ่านฐานข้อมูล 1 ครั้ง
+            ถือว่าฟื้นในรอบที่อัตราพบในแคชถึง 90% ขึ้นไปครบ 2 รอบติดกันครั้งแรก</p>
+          <details>
+            <summary>คีย์ที่อุ่นบน C ตามลำดับความนิยม</summary>
+            <p id="cc-list"></p>
+          </details>
+          <table>
+            <caption>รายรอบ · จำนวนครั้งที่อ่านฐานข้อมูล และอัตราพบในแคช</caption>
+            <thead><tr><th scope="col">รอบ</th><th scope="col">รับทันที</th><th scope="col">อุ่นก่อน</th></tr></thead>
+            <tbody id="cc-rows"></tbody>
+          </table>
+          <p>ต้นทุนเริ่มต้นของ A/B เหมือนกันและอยู่นอกช่วงนับ การอุ่นอาจเลื่อนภาระไปก่อนเปิดรับงานหรืออ่านคีย์ที่ไม่มีคนขอ
+            ผลเป็นจำนวนครั้งจำลอง ไม่ใช่ความเร็วหรือเวลาตอบจริง</p>
         </div>
       </section>
       <section class="panel traffic">
