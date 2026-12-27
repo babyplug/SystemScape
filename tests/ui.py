@@ -1187,6 +1187,65 @@ with sync_playwright() as pw:
         loc("#reset").click()
         assert cd("data").inner_text() == initial_cd
         cooldown_layout()
+        def cc(key):
+            return loc("#cc-" + key)
+
+        def cache_layout():
+            check_layout()
+            assert loc(".cold-cache, #cc-results > div, .cold-cache label, .cold-cache td, .cold-cache th").evaluate_all(
+                "els => els.every(el => el.scrollWidth <= el.clientWidth + 1)")
+
+        def cc_pick(key):
+            cc(key).tap() if mobile else cc(key).click()
+
+        loc('#keys [data-id="key-003"] td').last.click()
+        z("key").select_option("key-003")
+        cd_pick("spike")
+        previous = (before_rolling(), rm("data").inner_text(), loc(".reshard").inner_text(), cd("data").inner_text())
+        initial_cache = cc("data").inner_text()
+        for label in ["Seed แคช", "จำนวนคีย์แคช", "ช่องต่อเครื่อง", "งบอุ่น C (คีย์)"]:
+            assert page.get_by_role("spinbutton", name=label, exact=True).count() == 1
+        assert "ย้ายมา C 36/120" in initial_cache and "อุ่น 8 · รับงาน 19" in initial_cache
+        assert "ฟื้นรอบ 3" in initial_cache and "ฟื้นรอบ 2" in initial_cache
+        assert loc("#cc-rows tr").count() == 13
+        assert loc("#cc-rows tr").first.locator("td").all_inner_texts() == ["0 ครั้ง · —", "8 ครั้ง · —"]
+        assert loc("#cc-rows tr").nth(1).locator("td").all_inner_texts() == ["9 ครั้ง · 82%", "4 ครั้ง · 92%"]
+        cache_layout()
+        if os.getenv("CACHE_SCREEN"):
+            loc(".cold-cache").screenshot(path=f"/tmp/cache-{width}.png")
+        cc("budget").press("ArrowDown")
+        assert "อุ่น 7" in cc("results").inner_text()
+        cc_pick("small")
+        assert cc("results").inner_text().count("ยังไม่ฟื้น") == 2
+        cc_pick("all")
+        assert "อุ่น 36 · รับงาน 0" in cc("results").inner_text()
+        loc(".cold-cache summary").press("Enter")
+        assert len(cc("list").inner_text().split(", ")) == 36
+        cache_layout()
+        loc(".cold-cache summary").press("Enter")
+        cc("seed").fill("0")
+        cc("count").fill("1")
+        assert "ย้ายมา C 0/1" in cc("work").inner_text()
+        cc("count").fill("0")
+        assert "ไม่มีคีย์" in cc("work").inner_text()
+        assert cc("results").inner_text().count("ไม่มีข้อมูล") == 2
+        for name, maximum in [("count", 200), ("seed", 4294967295), ("budget", 200), ("capacity", 200)]:
+            for bad in ["", "-1", "1.5", str(maximum + 1)]:
+                cc(name).fill(bad)
+                assert cc(name).get_attribute("aria-invalid") == "true"
+                assert cc("error").is_visible() and cc("data").is_hidden()
+                check_layout()
+            cc(name).fill(str(maximum))
+            assert cc("data").is_visible()
+        cc("capacity").fill("0")
+        assert cc("results").inner_text().count("รับงาน 600") == 2
+        cc_pick("reset")
+        assert cc("data").inner_text() == initial_cache
+        assert previous == (before_rolling(), rm("data").inner_text(), loc(".reshard").inner_text(), cd("data").inner_text())
+        cc_pick("small")
+        loc("#reset").click()
+        assert cc("data").inner_text() == initial_cache
+        cache_layout()
         assert not errors, errors
         page.close()
         print(f"Chromium {browser.version} {width}x{height} passed")
