@@ -217,3 +217,11 @@ Seed 3 and 300 requests produced nearest-rank p99 values of 935 ms random, 4476 
 Node 24.24.0 passed syntax checks and 122 tests. Seven S22 tests cover percentile boundaries, deterministic offers, simultaneous events, FIFO accounting across 36 configurations and three policies, ties, zero and maximum workloads, and invalid settings.
 
 Playwright on Chromium 138.0.7204.0 passed S01–S22 at 1366×900 and touch-emulated 390×844 and 320×680. Checked keyboard, labels, touch, validation, presets, reset, retained key and prior state, overflow and console errors. No physical device, screen reader or other browser engine tested.
+
+## 2026-12-27 · S23 Ring Challenge
+
+Stacked on [S22 #22](https://github.com/babyplug/SystemScape/pull/22) at d9aaec2c12ce8ef60f795572debf44249e091454. [Thai practice guide](docs/S23-ring-challenge.md). Six questions use Ring.compare and Ring.route with 2–4 physical machines and two vnodes each. Removing one machine preserves every surviving position. The diagram shows clockwise order with equal spacing. Each reveal locks one guess, awards at most one point and shows only the current path.
+
+Node 24.24.0 passed syntax checks and 127 tests. Five S23 tests include 3,456 owner/path comparisons across 64 seeds, all supported sizes and removals, coordinate ties, wraparound, single survivor, validation, replay and scoring.
+
+Playwright on Chromium 138.0.7204.0 passed S01–S23 at 1366×900 and touch-emulated 390×844 and 320×680. Checked concealed answers, six reveals and a 6/6 finish, optional destination, keyboard, touch, seed bounds and rollover, reset, retained prior state, overflow and console errors. No physical device, screen reader or other browser engine tested.

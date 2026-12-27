@@ -1305,6 +1305,82 @@ with sync_playwright() as pw:
         loc("#reset").click()
         assert routing_state() == initial_rt
         routing_layout()
+        def rc(key):
+            return loc("#rc-" + key)
+
+        def challenge_layout():
+            check_layout()
+            assert loc(".challenge, .challenge label, #rc-choices, #rc-order, #rc-feedback").evaluate_all(
+                "els => els.every(el => el.scrollWidth <= el.clientWidth + 1)")
+
+        def rc_pick(key):
+            rc(key).tap() if mobile else rc(key).click()
+
+        def concealed():
+            assert rc("feedback").text_content() == ""
+            assert loc("#rc-ring path").count() == 0
+            assert "✓" not in rc("ring").text_content() and "×" not in rc("ring").text_content()
+            assert rc("reveal").is_disabled() and rc("next").is_disabled()
+
+        loc('#keys [data-id="key-003"] td').last.click()
+        z("key").select_option("key-003")
+        rt_pick("burst")
+        previous = (before_rolling(), rm("data").inner_text(), loc(".reshard").inner_text(),
+                    cd("data").inner_text(), cc("data").inner_text(), routing_state())
+        for role, labels in [("spinbutton", ["Seed แบบฝึก"]), ("combobox", ["จำนวนเครื่องแบบฝึก", "ถอดเครื่อง", "ทายปลายทาง"]),
+                             ("radio", ["อยู่เครื่องเดิม", "ย้ายเครื่อง"])]:
+            for label in labels:
+                assert page.get_by_role(role, name=label, exact=True).count() == 1
+        original = rc("order").inner_text()
+        concealed()
+        challenge_layout()
+        rc("move").press("Space")
+        rc("dest").select_option("D")
+        rc("reveal").press("Enter")
+        assert "ก่อนถอด B → หลังถอด D" in rc("feedback").inner_text()
+        assert "ข้าม B1 → ถึง D0" in rc("feedback").inner_text()
+        assert rc("reveal").is_disabled() and rc("move").is_disabled()
+        assert "คะแนน 1/6" in rc("progress").inner_text()
+        challenge_layout()
+        if os.getenv("RING_SCREEN"):
+            loc(".challenge").screenshot(path=f"/tmp/challenge-{width}.png")
+        for i in range(2, 7):
+            rc_pick("next")
+            concealed()
+            assert f"key-00{i}" in rc("question").inner_text()
+            rc_pick("move" if i == 4 else "stay")
+            rc_pick("reveal")
+            assert f"คะแนน {i}/6" in rc("progress").inner_text()
+        assert rc("next").is_disabled() and "จบรอบ" in rc("progress").inner_text()
+        assert "วนผ่านศูนย์" in rc("feedback").inner_text()
+        rc_pick("replay")
+        concealed()
+        assert original == rc("order").inner_text() and "คะแนน 0/6" in rc("progress").inner_text()
+        rc_pick("new")
+        assert rc("seed").input_value() == "5"
+        rc("remove").select_option("D")
+        rc("size").select_option("2")
+        assert rc("remove").input_value() == "B" and loc("#rc-dest option").count() == 2
+        rc_pick("move")
+        rc_pick("reveal")
+        assert "หลังถอด A" in rc("feedback").inner_text()
+        for bad in ["", "-1", "1.5", "4294967296"]:
+            rc("seed").fill(bad)
+            assert rc("seed").get_attribute("aria-invalid") == "true"
+            assert rc("error").is_visible() and rc("data").is_hidden()
+            check_layout()
+        rc("seed").fill("4294967295")
+        rc_pick("new")
+        assert rc("seed").input_value() == "0"
+        rc_pick("reset")
+        assert original == rc("order").inner_text()
+        assert previous == (before_rolling(), rm("data").inner_text(), loc(".reshard").inner_text(),
+                            cd("data").inner_text(), cc("data").inner_text(), routing_state())
+        rc_pick("new")
+        loc("#reset").click()
+        assert original == rc("order").inner_text()
+        concealed()
+        challenge_layout()
         assert not errors, errors
         page.close()
         print(f"Chromium {browser.version} {width}x{height} passed")
