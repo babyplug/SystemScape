@@ -214,6 +214,10 @@ Virtual node แต่ละจุดเป็นตำแหน่งบนว�
 
 [เทียบการสุ่ม เลือกเครื่องใกล้ และเลือกคิวสั้น](docs/S22-replica-routing.md) ติดตามคำขอ #3 เพื่อแยกเวลารอคิว เวลาทำงาน และเวลาเครือข่าย แล้วลองส่งหกคำขอพร้อมกันเพื่อดูว่าทำไมเครื่องไกลที่คิวว่างจึงอาจตอบช้ากว่าเครื่องใกล้ที่มีงานรอ
 
+## S23 · Ring Challenge
+
+[ฝึกทายว่าคีย์ใดจะย้ายเมื่อถอดเครื่อง](docs/S23-ring-challenge.md) เล่นครั้งละ 6 ข้อ ทายปลายทางเพิ่มได้ เปิดเฉลยทีละข้อเพื่อดูเส้นทางตามเข็มนาฬิกาและคะแนน แล้วเล่น seed เดิมหรือเปลี่ยนโจทย์โดยไม่กระทบวงแหวนหลัก
+
 ## Reproducibility
 
 - The UI supports 1–8 nodes, 0–1,000 keys, 1–32 virtual positions per node in powers of two and an unsigned 32-bit seed. Keep the seed fixed when comparing membership changes.

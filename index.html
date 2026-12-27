@@ -35,6 +35,8 @@
     <script defer src="cold-cache-view.js"></script>
     <script defer src="routing.js"></script>
     <script defer src="routing-view.js"></script>
+    <script defer src="challenge.js"></script>
+    <script defer src="challenge-view.js"></script>
   </head>
   <body>
     <header>
@@ -672,6 +674,48 @@
           </div>
           <p>เรียงเวลาตอบจากน้อยไปมากแล้วเลือกอันดับที่ปัด 0.99 × จำนวนคำขอขึ้น
             ระบบจริงอาจเห็นคิวล่าช้า และคิวสั้นอาจอยู่ไกล ผลนี้เป็นเวลาจำลองเท่านั้น</p>
+        </div>
+      </section>
+      <section class="panel challenge" aria-labelledby="rc-title">
+        <div class="top">
+          <h2 id="rc-title">Ring Challenge · ถอดเครื่องแล้วคีย์นี้จะย้ายไหม?</h2>
+          <button type="button" id="rc-reset">↺ คืนค่าแบบฝึก</button>
+        </div>
+        <p>วงแหวนแยก 6 ข้อ เครื่องละ 2 vnode เปลี่ยนค่าเพื่อเริ่มรอบใหม่โดยไม่กระทบคีย์ด้านบน</p>
+        <div class="rc-controls">
+          <label>Seed แบบฝึก<input id="rc-seed" type="number" min="0" max="4294967295" required aria-describedby="rc-error" /></label>
+          <label>จำนวนเครื่องแบบฝึก<select id="rc-size"><option>2</option><option>3</option><option>4</option></select></label>
+          <label>ถอดเครื่อง<select id="rc-remove"></select></label>
+          <button id="rc-replay" type="button">เล่น seed เดิม</button>
+          <button id="rc-new" type="button">Seed ถัดไป</button>
+        </div>
+        <p id="rc-error" role="alert" hidden>กรอก seed เป็นจำนวนเต็ม 0–4294967295</p>
+        <div id="rc-data">
+          <div class="rc-layout">
+            <div>
+              <svg id="rc-ring" viewBox="0 0 300 300" aria-hidden="true"></svg>
+              <p id="rc-order"></p>
+            </div>
+            <div>
+              <p id="rc-progress" role="status"></p>
+              <h3 id="rc-question"></h3>
+              <p>เริ่มจาก K เดินตามเข็มนาฬิกาไปยัง vnode แรก ถ้าถอดเครื่องให้ข้ามทุกจุดของเครื่องนั้น วงแหวนแสดงลำดับ ไม่ใช่ระยะจริง</p>
+              <fieldset id="rc-choices">
+                <legend>ทายก่อนเปิดเฉลย</legend>
+                <label><input type="radio" name="rc-guess" id="rc-stay" /> อยู่เครื่องเดิม</label>
+                <label><input type="radio" name="rc-guess" id="rc-move" /> ย้ายเครื่อง</label>
+                <label>ทายปลายทาง<select id="rc-dest"></select></label>
+              </fieldset>
+              <p>ข้อละ 1 คะแนน หากเลือกปลายทางต้องทายถูกด้วย</p>
+              <div class="rc-controls">
+                <button id="rc-reveal" type="button">เฉลยข้อนี้</button>
+                <button id="rc-next" type="button">ข้อถัดไป</button>
+              </div>
+              <div id="rc-feedback" role="status" aria-atomic="true"></div>
+            </div>
+          </div>
+          <p>หากคีย์ตรงกับตำแหน่ง vnode ให้นับจุดนั้นก่อน เมื่อหลายจุดตรงกันเรียงตามชื่อเครื่องแล้วตามเลข vnode
+            หากพ้นจุดสุดท้ายให้วนผ่านศูนย์กลับไปจุดแรก</p>
         </div>
       </section>
       <section class="panel traffic">

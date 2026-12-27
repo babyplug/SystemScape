@@ -1227,3 +1227,27 @@ footer {
   #rt-nodes, #rt-cards { grid-template-columns: 1fr; }
   .routing :is(th,td) { font-size: 13px; }
 }
+
+/* S23 · isolated practice ring */
+.challenge { margin: 16px 0; font-size: 14px; overflow-wrap: anywhere; }
+.challenge .top, .rc-controls { display: flex; flex-wrap: wrap; gap: 10px; }
+.rc-controls, .rc-layout { margin-top: 12px; }
+.challenge :is(input, select, button, label) { min-height: 44px; }
+.challenge :is(input, select) { width: 76px; font-size: 16px; }
+#rc-seed { width: 145px; }
+.challenge select { background: white; color: inherit; border: 1px solid #8ea6a1; border-radius: 8px; }
+#rc-dest { width: 112px; }
+#rc-error { color: #922b1d; }
+.rc-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px; }
+#rc-ring { display: block; width: 100%; max-width: 350px; margin: auto; text-anchor: middle; font: 600 14px sans-serif; }
+#rc-order { text-align: center; color: #15393b; }
+#rc-choices { min-width: 0; margin: 12px 0; border: 1px solid #c2d7ce; border-radius: 10px; }
+#rc-choices label { cursor: pointer; }
+#rc-choices input { width: 22px; margin: 0; accent-color: #126856; }
+#rc-progress, #rc-feedback:not(:empty) { color: #095346; background: #e5f6ed; border-radius: 8px; padding: 10px; font-weight: 650; }
+#rc-feedback { margin-top: 10px; }
+@media (max-width: 680px) {
+  .rc-controls label { width: 100%; justify-content: space-between; }
+  .rc-controls button { flex: 1 0 auto; }
+  .rc-layout { grid-template-columns: 1fr; gap: 6px; }
+}
