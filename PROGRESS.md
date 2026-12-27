@@ -207,3 +207,13 @@ Seed 3 moved 36 of 120 keys. Across 12 ticks of 50 requests, prewarming eight ke
 Node 24.24.0 passed syntax checks and 115 tests. Six S21 tests include an independent array-based LRU replay across 288 configurations, accounting, shared routing, zero cases, deterministic ties, threshold equality and validation.
 
 Playwright on Chromium 138.0.7204.0 passed S01–S21 at 1366×900 and touch-emulated 390×844 and 320×680. Checked keyboard, touch, accessible labels, validation, presets, reset, retained key and prior panels, overflow and console errors. No physical device, screen reader or other browser engine tested.
+
+## 2026-12-27 · S22 Replica Routing
+
+Stacked on [S21 #21](https://github.com/babyplug/SystemScape/pull/21) at 1d6c2a43a70d4eed9d220d9776d31132bfc14050. [Thai guide and FIFO examples](docs/S22-replica-routing.md). Three policies replay identical offers on A/B/C. Queue depth includes running work. Service completion frees the worker before network delay. All requests drain.
+
+Seed 3 and 300 requests produced nearest-rank p99 values of 935 ms random, 4476 ms nearest and 37 ms shortest queue. The six-request burst with expensive remote links yielded 108, 25 and 108 ms respectively. Logical times assume instantaneous queue observation and do not predict production latency.
+
+Node 24.24.0 passed syntax checks and 122 tests. Seven S22 tests cover percentile boundaries, deterministic offers, simultaneous events, FIFO accounting across 36 configurations and three policies, ties, zero and maximum workloads, and invalid settings.
+
+Playwright on Chromium 138.0.7204.0 passed S01–S22 at 1366×900 and touch-emulated 390×844 and 320×680. Checked keyboard, labels, touch, validation, presets, reset, retained key and prior state, overflow and console errors. No physical device, screen reader or other browser engine tested.

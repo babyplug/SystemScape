@@ -1199,3 +1199,31 @@ footer {
   #cc-results { grid-template-columns: 1fr; }
   .cold-cache :is(th,td) { font-size: 13px; }
 }
+
+/* S22 · FIFO replica routing */
+.routing { margin: 16px 0; font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.routing .top, .rt-controls { display: flex; flex-wrap: wrap; gap: 10px; }
+.rt-controls, #rt-nodes, #rt-cards, #rt-detail { margin-top: 12px; }
+.rt-controls { column-gap: 18px; }
+.routing :is(input, button, select) { min-height: 44px; }
+.routing :is(input, select) { width: 84px; font-size: 16px; }
+#rt-seed { width: 144px; }
+#rt-id { width: 105px; background: white; color: inherit; border: 1px solid #8ea6a1; border-radius: 8px; }
+.routing [aria-invalid="true"] { border-color: #ab3825; }
+#rt-error { color: #922b1d; }
+#rt-summary { font-weight: 650; color: #095346; }
+#rt-nodes, #rt-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+#rt-nodes > div, #rt-cards > div { padding: 10px; background: #f3f6f6; border-radius: 10px; }
+#rt-nodes label { justify-content: space-between; }
+#rt-nodes label + label { margin-top: 6px; }
+#rt-cards > div { background: #e5f6ed; color: #095346; }
+#rt-cards p { margin: 4px 0 0; color: #15393b; }
+.routing table { table-layout: fixed; font: inherit; margin-top: 12px; }
+.routing caption { padding-bottom: 8px; }
+.routing :is(th,td) { position: static; white-space: normal; text-align: center; padding: 6px 0; font-size: 14px; }
+.routing thead th { background: #15393b; color: white; }
+@media (max-width: 780px) {
+  .rt-controls label { width: 100%; justify-content: space-between; }
+  #rt-nodes, #rt-cards { grid-template-columns: 1fr; }
+  .routing :is(th,td) { font-size: 13px; }
+}
